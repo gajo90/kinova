@@ -58,7 +58,8 @@ uniform vec3 uR; uniform float uBrillo; uniform float uG; uniform vec4 uP; float
       vec3 d=texture2D(map,vMapUv).rgb; float ce=smoothstep(1.9,.25,vViewPosition.z); zC=ce; vec3 fi=texture2D(map,vMapUv*vec2(4.3,2.1)+.13).rgb;
       // haces gruesos en glúteo, deltoides, pectoral y muslo; finos en cara, manos y pies
       float gru=.5; zG=0.; zF=0.; if(uZ<2.6){ float cz=smoothstep(2.6,1.9,uZ); zG=clamp(bola(vec3(.09,.90,-.08),.19)*1.5+bola(vec3(.19,1.36,-.01),.13)*1.5+bola(vec3(.10,.62,.03),.24)*1.1+bola(vec3(.08,1.28,.09),.13)+bola(vec3(.07,.33,-.05),.13),0.,1.); zF=max(max(smoothstep(1.46,1.53,vP.y),smoothstep(.92,.86,vP.y)*step(.2,abs(vP.x))),smoothstep(.13,.08,vP.y)); zG*=cz; zF*=cz;
-      gru=texture2D(map,vMapUv*vec2(.46,.5)+.21).r; float del=texture2D(map,vMapUv*vec2(2.3,1.5)+.57).r; d.r=mix(d.r,clamp(gru*.72+d.r*.42-.06,0.,1.),zG*.85); d.r=mix(d.r,clamp(del*.8+d.r*.25,0.,1.),zF*.7); d.r=mix(d.r,clamp(d.r*.66+fi.r*.62-.14,0.,1.),ce); vec3 g=texture2D(map,vMapUv*vec2(.23,.31)+.37).rgb; zh=d.r; }
+      gru=texture2D(map,vMapUv*vec2(.46,.5)+.21).r; float del=texture2D(map,vMapUv*vec2(2.3,1.5)+.57).r; d.r=mix(d.r,clamp(gru*.72+d.r*.42-.06,0.,1.),zG*.85); d.r=mix(d.r,clamp(del*.8+d.r*.25,0.,1.),zF*.7); }
+      d.r=mix(d.r,clamp(d.r*.66+fi.r*.62-.14,0.,1.),ce); vec3 g=texture2D(map,vMapUv*vec2(.23,.31)+.37).rgb; zh=d.r;
       zt=smoothstep(.34,.66,vK.y+((d.r-.5)*.55+(fi.r-.5)*.42)*smoothstep(0.,.25,vK.y)*smoothstep(1.,.75,vK.y));
       vec3 oscuro=vec3(.034,.003,.003), medio=vec3(.205,.013,.011), claro=vec3(.430,.060,.040);
       float h=clamp(d.r*1.25-.12+(g.r-.5)*.35,0.,1.);
