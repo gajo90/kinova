@@ -3,7 +3,7 @@ import { gestoPanel } from "../ajustes";
 export type Altura = "bajo" | "medio" | "alto";
 const ORDEN: Altura[] = ["bajo", "medio", "alto"], ASA = 24;
 /** Hoja flotante en el teléfono, tan alta como su contenido; columna lateral en pantallas anchas. Un elemento con `data-corte` marca hasta dónde se ve sin subirla; con valor "alto" puede ocupar más pantalla. */
-export default function Panel({ altura, onAltura, onAlto, pie, clave, children }: { altura: Altura; onAltura: (a: Altura) => void; onAlto: (px: number) => void; pie: ReactNode; clave: string; children: ReactNode }) {
+export default function Panel({ altura, onAltura, onAlto, pie, clave, hondo, children }: { altura: Altura; onAltura: (a: Altura) => void; onAlto: (px: number) => void; pie: ReactNode; clave: string; /** qué tan adentro está esta pantalla: decide de qué lado entra */ hondo: number; children: ReactNode }) {
   const [m, setM] = useState({ todo: 400, corte: 400, tope: 0.46, bajo: 130, arriba: 0, vh: innerHeight }), movido = useRef(false), ini = useRef<{ y: number; h: number; x: number; t: number; v: number; ult: number } | null>(null), cuerpo = useRef<HTMLDivElement>(null), hoja = useRef<HTMLElement>(null);
   /** lo más alto que puede estar sin tapar los mandos que flotan sobre el cuerpo */
   const libre = m.vh - m.arriba * 1.7 - 74 - 200;
@@ -39,6 +39,7 @@ export default function Panel({ altura, onAltura, onAlto, pie, clave, children }
   }, []);
   // qué hará la agarradera: las alturas que miden lo mismo cuentan como una sola
   const pasos = ORDEN.filter((a, k) => k === 0 || px(a) > px(ORDEN[k - 1]) + 4), mas = pasos.find((a) => px(a) > alto + 4), va: Altura | undefined = mas ?? (altura === "alto" && pasos.includes("medio") ? "medio" : pasos[0]), quieta = pasos.length < 2;
+  const previa = useRef({ clave, hondo, entra: "aparece" }); if (previa.current.clave !== clave) previa.current = { clave, hondo, entra: hondo > previa.current.hondo ? "entra" : hondo < previa.current.hondo ? "vuelve" : "aparece" };
   return (<>
     <aside aria-label="Panel" ref={hoja} style={{ "--alto": `${alto}px` } as React.CSSProperties} className={`vidrio absolute inset-x-2 bottom-[calc(74px+env(safe-area-inset-bottom))] z-10 flex h-(--alto) flex-col overflow-hidden rounded-[28px] scroll-mt-[env(safe-area-inset-top)] md:static md:h-full md:w-[27rem] md:shrink-0 md:rounded-none md:pt-20 transition-[height] duration-[340ms] ease-(--sale) motion-reduce:transition-none`}>
       <button aria-label={mas ? "Subir panel" : "Bajar panel"} disabled={quieta} className="flex h-6 shrink-0 touch-none items-center justify-center md:hidden"
@@ -47,7 +48,7 @@ export default function Panel({ altura, onAltura, onAlto, pie, clave, children }
         onPointerUp={(e) => soltar(e.timeStamp)} onPointerCancel={(e) => soltar(e.timeStamp, true)} onClick={() => { if (!movido.current && !quieta) onAltura(va); }}>
         <span className={`h-1 w-9 rounded-full bg-gris-2 ${quieta ? "opacity-0" : ""}`} />
       </button>
-      <div className="hoja min-h-0 flex-1 overflow-y-auto overscroll-contain"><div key={clave} ref={cuerpo} id="panel" tabIndex={-1} className="aparece flow-root px-4 pb-4">{children}</div></div>
+      <div className="hoja min-h-0 flex-1 overflow-x-clip overflow-y-auto overscroll-contain"><div key={clave} ref={cuerpo} id="panel" tabIndex={-1} className={`${previa.current.entra} flow-root px-4 pb-4`}>{children}</div></div>
     </aside>
     {pie}
   </>);
