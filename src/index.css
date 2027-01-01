@@ -28,7 +28,7 @@ body { background: #E6EDF2; color: #0B2A4A; margin: 0; -webkit-tap-highlight-col
 
 /* superficies flotantes */
 .vidrio { background: #F9FBFD; box-shadow: 0 0 0 .5px rgb(11 42 74 / .1), 0 4px 18px rgb(11 42 74 / .1); }
-.hoja { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.hoja { mask-image: linear-gradient(#000 calc(100% - 22px), transparent); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 @keyframes aparece { from { opacity: 0; transform: translateY(6px); } }
 .aparece { animation: aparece .28s cubic-bezier(.22,1,.36,1); }
 @media (prefers-reduced-motion: reduce) { .aparece { animation: none; } }

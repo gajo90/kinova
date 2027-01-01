@@ -6,6 +6,10 @@ export function Chip({ activo, color, className = "", ...p }: ButtonHTMLAttribut
 export function Dato({ t, children }: { t: string; children: ReactNode }) {
   return <div className="border-b border-[#0B2A4A]/10 py-2.5"><div className="text-[13px] text-[#4D637A]">{t}</div><div className="mt-0.5 leading-snug">{children}</div></div>;
 }
+/** Dato en una sola línea: nombre a la izquierda, valor a la derecha. */
+export function Fila({ t, children }: { t: string; children: ReactNode }) {
+  return <div className="flex gap-3 border-b border-[#0B2A4A]/10 py-2 text-[15.5px] leading-snug last:border-0"><div className="w-[88px] shrink-0 pt-px text-[13.5px] text-[#4D637A]">{t}</div><div className="min-w-0 flex-1">{children}</div></div>;
+}
 /** Selector de una opción entre pocas: una sola línea de texto, la elegida subrayada. */
 export function Opciones<T extends string>({ nombre, de, valor, onElegir, className = "" }: { nombre: string; de: readonly (readonly [T, string])[]; valor: T; onElegir: (v: T) => void; className?: string }) {
   return <div role="group" aria-label={nombre} className={`flex gap-5 ${className}`}>{de.map(([v, n]) => <button key={v} aria-pressed={v === valor} onClick={() => onElegir(v)} className={`relative min-h-10 text-[16px] transition-colors after:absolute after:inset-x-0 after:bottom-1 after:h-[2.5px] after:origin-left after:rounded-full after:bg-[#0072B2] after:transition-transform after:duration-300 ${v === valor ? "font-semibold after:scale-x-100" : "text-[#4D637A] after:scale-x-0"}`}>{n}</button>)}</div>;

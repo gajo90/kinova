@@ -3,7 +3,7 @@ export type Altura = "bajo" | "medio" | "alto";
 const ORDEN: Altura[] = ["bajo", "medio", "alto"], ASA = 20;
 /** Hoja flotante en el teléfono, tan alta como su contenido; columna lateral en pantallas anchas. Un elemento con `data-corte` marca hasta dónde se ve sin subirla; con valor "alto" puede ocupar más pantalla. */
 export default function Panel({ altura, onAltura, onAlto, pie, clave, children }: { altura: Altura; onAltura: (a: Altura) => void; onAlto: (px: number) => void; pie: ReactNode; clave: string; children: ReactNode }) {
-  const [arrastre, setArrastre] = useState<number | null>(null), [m, setM] = useState({ todo: 400, corte: 400, tope: 0.46, bajo: 130, arriba: 0, vh: innerHeight }), movido = useRef(false), ini = useRef<{ y: number; h: number } | null>(null), cuerpo = useRef<HTMLDivElement>(null), hoja = useRef<HTMLElement>(null);
+  const [arrastre, setArrastre] = useState<number | null>(null), [m, setM] = useState({ todo: 400, corte: 400, tope: 0.46, bajo: 130, arriba: 0, vh: innerHeight }), movido = useRef(false), ini = useRef<{ y: number; h: number } | null>(null), cuerpo = useRef<HTMLDivElement>(null), hoja = useRef<HTMLElement>(null), dedo = useRef<{ y: number; arriba: boolean; hecho: boolean } | null>(null);
   const px = (a: Altura) => Math.round(Math.min(m.todo, a === "bajo" ? m.bajo : a === "medio" ? Math.min(m.corte, m.vh * m.tope) : m.vh - 150 - m.arriba)), alto = arrastre ?? px(altura), visto = px(altura === "alto" ? "medio" : altura);
   useLayoutEffect(() => {
     const c = cuerpo.current!; c.parentElement!.scrollTop = 0; const medir = () => { const k = c.querySelector<HTMLElement>("[data-corte]"), b = c.querySelector<HTMLElement>("[data-bajo]"), t0 = c.getBoundingClientRect().top; setM((v) => { const n = { todo: c.offsetHeight + ASA, corte: (k ? k.getBoundingClientRect().top - t0 + 16 : c.offsetHeight) + ASA, tope: k?.dataset.corte === "alto" ? 0.62 : 0.46, bajo: b ? b.offsetTop - c.offsetTop + b.offsetHeight + ASA + 4 : 130, arriba: parseFloat(getComputedStyle(hoja.current!).scrollMarginTop) || 0, vh: innerHeight }; return Math.abs(n.todo - v.todo) + Math.abs(n.corte - v.corte) + Math.abs(n.vh - v.vh) + Math.abs(n.tope - v.tope) * 100 + Math.abs(n.bajo - v.bajo) < 2 ? v : n; }); };
@@ -20,7 +20,11 @@ export default function Panel({ altura, onAltura, onAlto, pie, clave, children }
         onPointerUp={fin} onPointerCancel={fin} onClick={() => { if (!movido.current) onAltura(altura === "alto" ? "medio" : altura === "medio" && px("medio") < px("alto") - 4 ? "alto" : altura === "medio" ? "bajo" : "medio"); }}>
         <span className="h-1 w-9 rounded-full bg-[#0B2A4A]/20" />
       </button>
-      <div className="hoja min-h-0 flex-1 overflow-y-auto overscroll-contain"><div key={clave} ref={cuerpo} className="aparece flow-root px-4 pb-4">{children}</div></div>
+      <div className="hoja min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        onTouchStart={(e) => { dedo.current = { y: e.touches[0].clientY, arriba: e.currentTarget.scrollTop <= 0, hecho: false }; }}
+        onTouchMove={(e) => { const d = dedo.current, dy = e.touches[0].clientY - (d?.y ?? 0); if (!d || d.hecho) return;
+          // al deslizar para leer, el panel se abre; al bajar estando arriba del todo, se recoge
+          if (dy < -14 && altura !== "alto") { d.hecho = true; onAltura(altura === "bajo" && px("medio") > px("bajo") + 4 ? "medio" : "alto"); } else if (dy > 56 && d.arriba && altura !== "bajo" && !(e.target as HTMLElement).closest("input")) { d.hecho = true; onAltura(altura === "alto" && px("medio") < px("alto") - 4 ? "medio" : "bajo"); } }}><div key={clave} ref={cuerpo} className="aparece flow-root px-4 pb-4">{children}</div></div>
     </aside>
     {pie}
   </>);
