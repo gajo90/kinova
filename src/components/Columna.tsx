@@ -17,10 +17,10 @@ export default function Columna({ actual, region, onElegir }: { actual: string; 
   return (
     <div role="group" aria-label={region === "pierna" ? "Raíces de la pierna" : "Raíces del brazo"} className="raices -mx-1 grid grid-cols-5 gap-1">
       {RAIZ.filter((z) => z.region === region).map((z) => { const si = actual === z.id; return (
-        <button key={z.id} aria-pressed={si} onClick={() => onElegir(z)} className={`min-w-0 rounded-2xl pt-1.5 pb-2 text-center transition active:scale-95 ${si ? "elegido bg-[#CFE4F3]" : "bg-[#0B2A4A]/[.04]"}`}>
+        <button key={z.id} aria-pressed={si} onClick={() => onElegir(z)} className={`min-w-0 rounded-2xl pt-1.5 pb-2 text-center transition active:scale-95 ${si ? "elegido bg-marca-clara" : "bg-tinta/[.04]"}`}>
           <Vertebra color={z.color} si={si} />
           <span className="mt-0.5 block font-display text-[calc(17px*var(--t))] leading-tight font-bold">{z.id}</span>{" "}
-          <span className={`block text-[calc(12px*var(--t))] leading-tight ${si ? "font-semibold text-[#00466F]" : "text-[#4D637A]"}`}>{SALIDA[z.id][0]}</span>
+          <span className={`block text-[calc(12px*var(--t))] leading-tight ${si ? "font-semibold text-marca-honda" : "text-tenue"}`}>{SALIDA[z.id][0]}</span>
         </button>); })}
     </div>
   );

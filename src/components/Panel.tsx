@@ -43,7 +43,7 @@ export default function Panel({ altura, onAltura, onAlto, pie, clave, children }
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); agarrar(e.clientX, e.clientY, e.timeStamp); }}
         onPointerMove={(e) => { const i = ini.current; if (i && (movido.current || Math.abs(e.clientY - i.y) > 6)) seguir(e.clientY, e.timeStamp); }}
         onPointerUp={(e) => soltar(e.timeStamp)} onPointerCancel={(e) => soltar(e.timeStamp, true)} onClick={() => { if (!movido.current) onAltura(altura === "alto" ? "medio" : altura === "medio" && px("medio") < px("alto") - 4 ? "alto" : altura === "medio" ? "bajo" : "medio"); }}>
-        <span className="h-1 w-9 rounded-full bg-[#6B7F93]" />
+        <span className="h-1 w-9 rounded-full bg-gris-2" />
       </button>
       <div className="hoja min-h-0 flex-1 overflow-y-auto overscroll-contain"><div key={clave} ref={cuerpo} id="panel" tabIndex={-1} className="aparece flow-root px-4 pb-4">{children}</div></div>
     </aside>

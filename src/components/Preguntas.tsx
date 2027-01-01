@@ -31,16 +31,16 @@ export default function Preguntas({ casos, region, onMusculo }: { casos: boolean
   };
   return (
     <div>
-      <p className="text-xs text-[#41586F]">Aciertos: {n.ok} de {n.total}</p>
+      <p className="text-xs text-tinta-4">Aciertos: {n.ok} de {n.total}</p>
       <p className="my-2 font-display text-xl leading-tight font-bold">{p.texto}</p>
       {p.opciones.map((o) => (
         <button key={o} disabled={r !== null} onClick={() => responder(o)}
-          className={`my-1.5 block w-full rounded-2xl border-[1.5px] min-h-11 px-4 py-2 text-left ${r && o === p.bien ? "border-[#007A59] bg-[#DDF1EA]" : r === o ? "border-[#B3261E] bg-[#FADDD6]" : "border-transparent bg-[#0B2A4A]/[.055]"}`}>
+          className={`my-1.5 block w-full rounded-2xl border-[1.5px] min-h-11 px-4 py-2 text-left ${r && o === p.bien ? "border-bien-medio bg-bien-claro" : r === o ? "border-alerta-viva bg-alerta-clara" : "border-transparent bg-tinta/[.055]"}`}>
           {r && o === p.bien ? "✓ " : r === o ? "✗ " : ""}{o}
         </button>
       ))}
       {r && (<><p className="my-2 text-sm">{p.nota}</p>
-        <button className="mt-1 min-h-12 w-full rounded-full bg-[#0072B2] font-semibold text-white" onClick={() => { setP(nueva(casos, p.clave, region)); setR(null); }}>Siguiente</button></>)}<div data-corte="alto" />
+        <button className="mt-1 min-h-12 w-full rounded-full bg-marca font-semibold text-white" onClick={() => { setP(nueva(casos, p.clave, region)); setR(null); }}>Siguiente</button></>)}<div data-corte="alto" />
     </div>
   );
 }

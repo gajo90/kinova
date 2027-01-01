@@ -6,5 +6,5 @@ export default function VistaCine({ acto, fuerza, tapado }: { acto: Acto; fuerza
   useEffect(() => { v.current?.tapar(tapado); }, [tapado]);
   useEffect(() => { v.current?.ir(acto); }, [acto]);
   useEffect(() => { v.current?.esfuerzo(fuerza); }, [fuerza]);
-  return <div ref={caja} className="absolute inset-0 touch-none bg-[#050A1A]">{mal && <p role="alert" className="p-8 pt-24 text-white">No se pudo abrir esta vista en este dispositivo.</p>}</div>;
+  return <div ref={caja} className="absolute inset-0 touch-none bg-noche">{mal && <p role="alert" className="p-8 pt-24 text-white">No se pudo abrir esta vista en este dispositivo.</p>}</div>;
 }
