@@ -16,6 +16,22 @@ export const MOVIMIENTOS = [
   { id: "sentado", nombre: "Estirar la rodilla", region: "pierna", max: 85, musculos: ["Cuádriceps"] },
   { id: "rodilla", nombre: "Flexión de rodilla", region: "pierna", max: 110, musculos: ["Bíceps femoral", "Semitendinoso y semimembranoso", "Gastrocnemio"] },
   { id: "dorsi", nombre: "Levantar el pie", region: "pierna", max: 20, musculos: ["Tibial anterior", "Extensor largo del dedo gordo", "Extensor largo de los dedos del pie"] },
-  { id: "tobillo", nombre: "Ponerse de puntillas", region: "pierna", max: 45, musculos: ["Gastrocnemio", "Sóleo", "Tibial posterior"] },
+  { id: "puntillas", nombre: "Ponerse de puntillas", region: "pierna", max: 45, musculos: ["Gastrocnemio", "Sóleo", "Tibial posterior"] },
+  { id: "codoExt", nombre: "Estirar el codo", region: "brazo", max: 120, musculos: ["Tríceps braquial"] },
+  { id: "rotInt", nombre: "Girar el brazo hacia adentro", region: "brazo", max: 50, musculos: ["Subescapular", "Redondo mayor", "Dorsal ancho", "Pectoral mayor"] },
+  { id: "brazoAtras", nombre: "Llevar el brazo atrás", region: "brazo", max: 45, musculos: ["Dorsal ancho", "Redondo mayor"] },
+  { id: "pronar", nombre: "Girar la palma hacia abajo", region: "brazo", max: 150, musculos: ["Pronador redondo"] },
+  { id: "flexMuneca", nombre: "Doblar la muñeca", region: "brazo", max: 60, musculos: ["Flexor radial del carpo", "Flexor cubital del carpo"] },
+  { id: "puno", nombre: "Cerrar la mano", region: "brazo", max: 100, musculos: ["Flexor profundo de los dedos"] },
+  { id: "pulgar", nombre: "Separar el pulgar", region: "brazo", max: 100, musculos: ["Abductor corto del pulgar"] },
+  { id: "abanico", nombre: "Separar los dedos", region: "brazo", max: 100, musculos: ["Interóseos dorsales"] },
+  { id: "bajar", nombre: "Bajar los hombros", region: "tronco", max: 100, musculos: ["Trapecio inferior"] },
+  { id: "enderezar", nombre: "Enderezar la espalda", region: "tronco", max: 45, musculos: ["Iliocostal lumbar", "Longísimo torácico"] },
+  { id: "ladoTronco", nombre: "Inclinar el tronco a un lado", region: "tronco", max: 25, musculos: ["Cuadrado lumbar", "Iliocostal lumbar", "Longísimo torácico"] },
+  { id: "juntar", nombre: "Juntar las piernas", region: "pierna", max: 30, musculos: ["Aductores", "Grácil"] },
+  { id: "evertir", nombre: "Girar el pie hacia afuera", region: "pierna", max: 20, musculos: ["Peroneos largo y corto"] },
+  { id: "dedosPie", nombre: "Doblar los dedos del pie", region: "pierna", max: 100, musculos: ["Flexor largo de los dedos del pie"] },
 ] as const;
 export type Movimiento = (typeof MOVIMIENTOS)[number];
+/** estos no se miden en grados: 100 es el recorrido completo */
+export const PORCENTAJE = ["retraer", "encoger", "bajar", "puno", "pulgar", "abanico", "dedosPie"];

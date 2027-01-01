@@ -13,7 +13,7 @@ export const PRUEBA: Record<string, Prueba> = {
   mc: p("Doble el codo", "El codo se dobla con poca fuerza y a medias", ["codo", 0, 125], ["codo", 0, 45], "torso", 0.95), "su-e": p("Gire el brazo hacia afuera", "El giro casi no aparece", ["rotacion", -35, 35], ["rotacion", -35, -24], "torso", 0.5), "su-g": p("Gire el brazo hacia afuera", "El giro se queda corto", ["rotacion", -35, 35], ["rotacion", -35, -5], "torso", 0.5),
   tl: p("Levante el brazo al frente", "El brazo no pasa del hombro", ["flexion", 0, 120], ["flexion", 0, 78], "torso", 1), ac: p("Encoja los hombros", "El hombro no sube", ["encoger", 0, 100], ["encoger", 0, 10], "torso", Math.PI),
   fe: p("Estire la rodilla", "La pierna no se levanta", ["sentado", 0, 85], ["sentado", 0, 6], "pierna", 1.2), ob: p("Junte las piernas", "La pierna no vuelve al centro", ["separar", 32, 0], ["separar", 32, 27], "pierna", 0.2), gs: p("Separe la pierna", "La pierna apenas se separa", ["separar", 0, 32], ["separar", 0, 6], "pierna", 0.2),
-  ci: PIE, pe: PIE, "ti-r": p("Póngase de puntillas", "El talón no se levanta", ["tobillo", 0, 40], ["tobillo", 0, 5], "pie", 1.3),
+  ci: PIE, pe: PIE, "ti-r": p("Póngase de puntillas", "El talón no se levanta", ["puntillas", 0, 40], ["puntillas", 0, 5], "pie", 1.3),
 };
 for (const [r, g] of Object.entries(GESTO)) PRUEBA[r] = { texto: g.texto, falla: "El movimiento sale más débil y corto: no es parálisis", sano: [g.pose, g.de, g.a], lesion: [g.pose, g.de, g.de + (g.a - g.de) * 0.5], vista: g.vista, giro: g.giro };
 /** Con qué se confunde y qué lo separa. `ir`: nervio o raíz, y nivel. */

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import art from "../data/articulaciones.json";
 
 // Postura compartida por todos los materiales: abducción, flexión de hombro, codo y muñeca (radianes).
-export const comun = { uA: { value: new THREE.Vector4(0, 0, 0, 0) }, uT: { value: 0 }, uL: { value: new THREE.Vector2(0, 0) }, uBz: { value: new THREE.Vector4(0, 0, 0, 0) }, uCd: { value: new THREE.Vector4(0, 0, 0, 0) }, uTr: { value: new THREE.Vector4(0, 0, 0, 0) }, uRz: { value: new THREE.Vector4(0, 0, 0, 0) }, /** dedos: cerrar, separar, dedo gordo */ uDd: { value: new THREE.Vector4(0, 0, 0, 0) }, /** franja de piel: altura, medio ancho, visible */ uBd: { value: new THREE.Vector3(0, 0.014, 0) }, uBc: { value: new THREE.Color("#E69F00") }, uZ: { value: 3 }, /** cuánto hueso se ve en la vista de raíces: 0 nada, 1 sólido */ uH: { value: 0.5 } };
+export const comun = { uA: { value: new THREE.Vector4(0, 0, 0, 0) }, uT: { value: 0 }, uL: { value: new THREE.Vector2(0, 0) }, uBz: { value: new THREE.Vector4(0, 0, 0, 0) }, uCd: { value: new THREE.Vector4(0, 0, 0, 0) }, uTr: { value: new THREE.Vector4(0, 0, 0, 0) }, uRz: { value: new THREE.Vector4(0, 0, 0, 0) }, /** dedos: cerrar, separar, dedo gordo */ uDd: { value: new THREE.Vector4(0, 0, 0, 0) }, uEx: { value: new THREE.Vector4() }, /** franja de piel: altura, medio ancho, visible */ uBd: { value: new THREE.Vector3(0, 0.014, 0) }, uBc: { value: new THREE.Color("#E69F00") }, uZ: { value: 3 }, /** cuánto hueso se ve en la vista de raíces: 0 nada, 1 sólido */ uH: { value: 0.5 } };
 /** Lo que queda por detrás del punto enfocado se hunde en sombra al acercarse. */
 const HONDO = `uniform float uZ; float hondo(float z){ return mix(.16,1.,exp(-max(0.,z-uZ*1.06)*1.9/max(uZ,.08)*smoothstep(1.7,.5,uZ))); }`;
 /** Ruido suave en el espacio, para poros, manchas y vasos. */
@@ -12,7 +12,7 @@ const RUIDO = `float ph(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p
 const v3 = (a: number[]) => `vec3(${a.map((n) => n.toFixed(5)).join(",")})`;
 // uBz: rotación del brazo, subir y llevar atrás la escápula · uCd: cadera (flexión, separación, solo derecha), bajar el cuerpo · uTr: tronco, giro e inclinación del cuello, fondo
 export const POSTURA = `
-uniform vec4 uA; uniform vec2 uL; uniform vec4 uBz; uniform vec4 uCd; uniform vec4 uTr; uniform vec4 uRz; uniform vec4 uDd; attribute vec4 _p; attribute vec4 _k; attribute float _h;
+uniform vec4 uA; uniform vec2 uL; uniform vec4 uBz; uniform vec4 uCd; uniform vec4 uTr; uniform vec4 uRz; uniform vec4 uDd; uniform vec4 uEx; attribute vec4 _p; attribute vec4 _k; attribute float _h;
 vec3 gx(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z);}
 vec3 gy(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);}
 vec3 gz(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x-s*p.y,s*p.x+c*p.y,p.z);}
@@ -23,14 +23,15 @@ vec3 enrolla(vec3 p,float d,float t,float h,vec3 f,vec3 n,float k){ if(t<=0.||k<
 vec3 dedos(vec3 p,float d,vec3 r){ vec3 q=vec3(-abs(r.x),r.yz)-jW,f=vec3(0.,-.876,.482),n=vec3(0.,.482,.876); float t=max(0.,dot(q,f)-.086); p.x+=d*uDd.y*t*clamp(q.x+.0015,-.05,.05)*9.; return enrolla(p,d,t,dot(q,n),f,n,uDd.x*40.*mix(1.,mix(.10,1.,smoothstep(-.001,.008,q.x)),max(uDd.w,0.))); }
 // pulgar: se separa de la palma girando sobre su base; uDd.w negativo dice cuánto
 vec3 pulgar(vec3 p,float d,vec3 r){ vec3 q=vec3(-abs(r.x),r.yz)-jW,f=vec3(0.,-.876,.482),n=vec3(0.,.482,.876),u=normalize(vec3(-.55,0.,0.)+f*.835),b=jW+vec3(-.016,0.,0.)+f*.027; float t=dot(q,f),m=smoothstep(0.,.009,-q.x-.013-max(t-.03,0.)*.45)*smoothstep(.022,.05,t); return d*b+ge(p-d*b,normalize(cross(u,n)),-uDd.w*.62*m); }
-vec3 gordo(vec3 p,float d,vec3 r){ return enrolla(p,d,max(0.,r.z-.086),r.y-.012,vec3(0.,0.,1.),vec3(0.,1.,0.),uDd.z*19.*(.25+.75*smoothstep(-.103,-.094,-abs(r.x)))); }
+vec3 gordo(vec3 p,float d,vec3 r){ if(uDd.z<0.) return enrolla(p,d,max(0.,r.z-.092),.012-r.y,vec3(0.,0.,1.),vec3(0.,-1.,0.),-uDd.z*24.); return enrolla(p,d,max(0.,r.z-.086),r.y-.012,vec3(0.,0.,1.),vec3(0.,1.,0.),uDd.z*19.*(.25+.75*smoothstep(-.103,-.094,-abs(r.x)))); }
 // mueve un punto (d=1) o una dirección (d=0); r es la posición en reposo
 vec3 poseG(vec3 p,float d,vec3 r){ float s=r.x<0.?1.:-1.; bool brazo=_p.x>0.||_p.w>0.; p.x*=s;
  if(uDd.w<-.001&&_p.z>0.&&brazo) p=pulgar(p,d,r);
- if(uDd.x+uDd.y>.001&&_p.z>0.&&brazo) p=dedos(p,d,r); if(uDd.z>.001&&!brazo&&r.y<.07) p=gordo(p,d,r);
- if(!brazo){ if(_p.y>0.||_h>0.){ float L=(uCd.z>.5&&uCd.z<1.5&&r.x>0.)?0.:1.; p=d*jA+gx(p-d*jA,uL.y*_p.z*L); p=d*jK+gx(p-d*jK,uL.x*_p.y*L); p=d*jH+gx(p-d*jH,-uCd.x*_h*L); if(uCd.z<1.5) p=d*jH+gz(p-d*jH,-uCd.y*_h*L); else if(r.x<0.){ vec3 e=gx(jK+gx(jA-jK,uL.x)-jH,-uCd.x); p=d*jH+ge(p-d*jH,normalize(e),uCd.y*_h); } } }
- else { p=d*jW+gx(p-d*jW,uA.w*_p.z); p=d*jE+gx(p-d*jE,-uA.z*_p.y); p=d*jS+ge(p-d*jS,normalize(jE-jS),uBz.x*_p.x); p=d*jS+gz(gx(p-d*jS,-uA.y*.667*_p.x),-uA.x*.667*_p.x); p=d*jC+gz(gx(p-d*jC,-uA.y*.333*_p.w*_p.x),-(uA.x+uA.y*.35)*.333*_p.w); p+=d*_p.w*vec3(uBz.z*.7,uBz.y,-uBz.z); }
- p.x*=s; float wn=smoothstep(1.415,1.52,r.y)*(1.-_p.w); p=d*jN+gz(gy(p-d*jN,uTr.y*wn),-uTr.z*wn); float wt=max(smoothstep(.98,1.34,r.y),brazo?_p.w:0.); p=d*jT+gx(p-d*jT,uTr.x*wt); p-=d*vec3(0.,uCd.w,uTr.w); return gz(gx(p,uRz.x),uRz.y)+d*vec3(0.,uRz.z,uRz.w); }
+ if(uDd.x+uDd.y>.001&&_p.z>0.&&brazo) p=dedos(p,d,r); if(abs(uDd.z)>.001&&!brazo&&r.y<.07) p=gordo(p,d,r);
+ // uEx: tronco de lado, pie hacia afuera, giro del cuerpo sobre su eje, rodillas hacia adentro. uBz.w: giro del antebrazo
+ if(!brazo){ if(_p.y>0.||_h>0.){ p.x+=d*uEx.w*smoothstep(0.,1.,r.y>jK.y?(jH.y-r.y)/(jH.y-jK.y):(r.y-jA.y)/(jK.y-jA.y)); p=d*jA+gz(p-d*jA,uEx.y*_p.z); float L=(uCd.z>.5&&uCd.z<1.5&&r.x>0.)?0.:1.; p=d*jA+gx(p-d*jA,uL.y*_p.z*L); p=d*jK+gx(p-d*jK,uL.x*_p.y*L); p=d*jH+gx(p-d*jH,-uCd.x*_h*L); if(uCd.z<1.5) p=d*jH+gz(p-d*jH,-uCd.y*_h*L); else if(r.x<0.){ vec3 e=gx(jK+gx(jA-jK,uL.x)-jH,-uCd.x); p=d*jH+ge(p-d*jH,normalize(e),uCd.y*_h); } } }
+ else { p=d*jW+gx(p-d*jW,uA.w*_p.z); if(abs(uBz.w)>.001&&_p.y>0.){ vec3 ab=jW-jE,rr=vec3(-abs(r.x),r.yz)-jE; p=d*jE+ge(p-d*jE,normalize(ab),uBz.w*_p.y*clamp(dot(rr,ab)/dot(ab,ab),0.,1.)); } p=d*jE+gx(p-d*jE,-uA.z*_p.y); p=d*jS+ge(p-d*jS,normalize(jE-jS),uBz.x*_p.x); p=d*jS+gz(gx(p-d*jS,-uA.y*.667*_p.x),-uA.x*.667*_p.x); p=d*jC+gz(gx(p-d*jC,-uA.y*.333*_p.w*_p.x),-(uA.x+uA.y*.35)*.333*_p.w); p+=d*_p.w*vec3(uBz.z*.7,uBz.y,-uBz.z); }
+ p.x*=s; float wn=smoothstep(1.415,1.52,r.y)*(1.-_p.w); p=d*jN+gz(gy(p-d*jN,uTr.y*wn),-uTr.z*wn); float wt=max(smoothstep(.98,1.34,r.y),brazo?_p.w:0.); p=d*jT+gx(p-d*jT,uTr.x*wt); p=d*jT+gz(p-d*jT,uEx.x*wt); p-=d*vec3(0.,uCd.w,uTr.w); return gz(gx(gy(p,uEx.z),uRz.x),uRz.y)+d*vec3(0.,uRz.z,uRz.w); }
 vec3 poseP(vec3 p){ return poseG(p,1.,p); }
 vec3 poseN(vec3 n,vec3 r){ return poseG(n,0.,r); }`;
 
