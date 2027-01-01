@@ -14,7 +14,8 @@ const Escena = forwardRef<Visor | null, { estado: Estado; onTocar: (t: Toque) =>
   useImperativeHandle(ref, () => v.current!, [vez]);
   useEffect(() => { v.current?.pintar(estado); }, [estado, listo, vez]);
   return (<>
-    <div ref={caja} className="absolute inset-0 touch-none" />
+    <div ref={caja} id="cuerpo" role="application" tabIndex={0} aria-roledescription="modelo 3D" aria-label="Cuerpo humano en 3D. Flechas para girar, más y menos para acercar, Inicio para ver todo. Los músculos, nervios y raíces están también en el panel." className="absolute inset-0 touch-none outline-offset-[-4px]!"
+      onKeyDown={(e) => { const w = v.current, k = e.key; if (!w || e.ctrlKey || e.metaKey || e.altKey) return; const g = ({ ArrowLeft: [-0.3, 0], ArrowRight: [0.3, 0], ArrowUp: [0, 0.2], ArrowDown: [0, -0.2] } as Record<string, [number, number]>)[k]; if (g) w.orbitar(...g); else if (k === "+" || k === "=") w.orbitar(0, 0, 0.8); else if (k === "-") w.orbitar(0, 0, 1.25); else if (k === "Home") w.vista("cuerpo", 0.3); else return; e.preventDefault(); }} />
     {error ? <div role="alert" className="absolute inset-x-8 top-1/3 text-center"><p>{error}</p><button onClick={() => location.reload()} className="mt-4 min-h-11 rounded-full bg-white px-5 font-semibold shadow-sm">Volver a cargar</button></div> : !listo && (
       <div role="status" className="absolute inset-x-16 top-1/3 text-center text-sm text-[#24405C]">Preparando el cuerpo
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#BCCAD6]"><div className="h-full origin-left bg-[#0072B2] transition-transform" style={{ transform: `scaleX(${av})` }} /></div>

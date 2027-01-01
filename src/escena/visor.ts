@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Columna } from "./columna";
+import { calma } from "../ajustes";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { MUSCULOS } from "../data/estudio";
@@ -40,7 +41,7 @@ export class Visor {
   constructor(private el: HTMLElement, private alTocar: (t: Toque) => void, avance: (p: number) => void, listo: () => void, fallo: (m: string) => void) {
     this.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     this.r.setPixelRatio(this.rQuieto); this.r.debug.checkShaderErrors = !!import.meta.env.DEV || location.hash === "#prueba"; this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.1;
-    el.appendChild(this.r.domElement); this.trazos.setAttribute("class", "rotulos-trazo"); this.capaTexto.className = "rotulos"; this.trazos.setAttribute("aria-hidden", "true"); el.append(this.trazos, this.capaTexto);
+    el.appendChild(this.r.domElement); this.trazos.setAttribute("class", "rotulos-trazo"); this.capaTexto.className = "rotulos"; this.trazos.setAttribute("aria-hidden", "true"); this.capaTexto.setAttribute("aria-hidden", "true"); /* los mismos nombres están en el panel como botones */ el.append(this.trazos, this.capaTexto);
     const pm = new THREE.PMREMGenerator(this.r); this.escena.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.escena.environmentIntensity = 0.55;
     const luz = (c: number, i: number, x: number, y: number, z: number) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); this.cam.add(l); return l; };
     // la luz principal proyecta sombras; su encuadre sigue al punto enfocado
@@ -55,11 +56,11 @@ export class Visor {
     c.addEventListener("pointerup", (e) => { const uno = dedos === 1; dedos = Math.max(0, dedos - 1); if (uno && Math.hypot(e.clientX - x0, e.clientY - y0) < 7) this.tocar(e); });
     c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); fallo("memoria"); });
     this.cargar(avance).then(() => { if (this.vivo) { this.pintar(this.estado); listo(); } }, () => fallo("No se pudo cargar el modelo. Revisa la conexión y vuelve a intentar."));
-    const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let quieto = calma();
     let sello = 0, antes = 0, lento = 0.016, cuenta = 0, turno = 0, movia = false, pintado = 0;
     this.r.setAnimationLoop((t) => {
       if (this.quieta || !this.mat) { antes = t; return; }
-      const dt = Math.min(0.25, (t - antes) / 1000); antes = t; const suave = (v: number) => (quieto ? 1 : 1 - Math.exp(-v * dt));
+      quieto = calma(); const dt = Math.min(0.25, (t - antes) / 1000); antes = t; const suave = (v: number) => (quieto ? 1 : 1 - Math.exp(-v * dt));
       if (this.ciclo && !this.parado) this.fase = (this.fase + (dt * this.ritmo) / 4.2) % 1;
       if (this.ciclo && this.fase !== this.faseVista) { this.faseVista = this.fase; const [id, a, b] = this.ciclo, f = this.fase, k = f < 0.35 ? f / 0.35 : f < 0.45 ? 1 : f < 0.92 ? 1 - (f - 0.45) / 0.47 : 0, s = k * k * (3 - 2 * k); this.mover(id, a + (b - a) * s * this.potencia.amplitud, s * this.potencia.vientre); }
       if (this.late) { const f = (t / 2600) % 1; this.mat.activo.u.uC.value = f < 0.3 ? f / 0.3 : f < 0.55 ? 1 : Math.max(0, 1 - (f - 0.55) / 0.3); this.sucio = true; }
@@ -190,7 +191,7 @@ export class Visor {
   /** Contracción repetida sin mover la articulación. */
   latir(v: boolean) { this.late = v; if (!v && this.mat) this.mat.activo.u.uC.value = 0; }
   /** Repite un ejercicio en el cuerpo: ida, pausa breve y vuelta lenta. */
-  repetir(a?: [string, number, number]) { this.ciclo = a; const q = matchMedia("(prefers-reduced-motion: reduce)").matches; this.parado = q; this.fase = q ? 0.4 : 0; this.faseVista = -1; if (!a) this.mover("", 0, 0); }
+  repetir(a?: [string, number, number]) { this.ciclo = a; const q = calma(); this.parado = q; this.fase = q ? 0.4 : 0; this.faseVista = -1; if (!a) this.mover("", 0, 0); }
   pausa(v: boolean) { this.quieta = v; this.despertar(); }
   /** Corta el músculo elegido en oblicuo para enseñar sus fascículos. `t` de 0 a 1; null lo cierra. */
   cortar(nombre: string, t: number | null) {
@@ -277,6 +278,11 @@ export class Visor {
     this.traerPiel?.(); for (let i = 0; i < 80 && !this.piezas.some((q) => q.tipo === "s"); i++) await new Promise((r) => setTimeout(r, 120)); if (n !== this.turnoPunto || !this.vivo) return;
     this.escena.updateMatrixWorld(true); const m = this.piezas.find((q) => q.tipo === "s")!.malla, h = new THREE.Raycaster(new THREE.Vector3(x, y, s), new THREE.Vector3(0, 0, -s)).intersectObject(m, false)[0];
     this.marca.position.copy(h?.point ?? new THREE.Vector3(x, y, 0.1 * s)); this.marca.visible = true; if (banda) { comun.uBd.value.x = banda; comun.uBc.value.set(color); this.franja = true; } this.despertar();
+  }
+  /** Gira y acerca sin arrastrar: para el teclado y los botones. */
+  orbitar(giro: number, sube: number, zoom = 1) {
+    const d = this.meta.va ? this.meta.pos.clone().sub(this.meta.mira) : this.cam.position.clone().sub(this.ctl.target), t = this.meta.va ? this.meta.mira.clone() : this.ctl.target.clone(), e = new THREE.Spherical().setFromVector3(d);
+    e.theta += giro; e.phi = Math.min(Math.PI - 0.25, Math.max(0.25, e.phi - sube)); e.radius = Math.min(this.ctl.maxDistance, Math.max(this.ctl.minDistance, e.radius * zoom)); this.meta.mira.copy(t); this.meta.pos.copy(t).add(d.setFromSpherical(e)); this.meta.va = true; this.despertar();
   }
   hueso(v: number) { comun.uH.value = v; this.despertar(); }
   /** Etiquetas C5…T1 o L2…S1 sobre cada raíz; se tocan para cambiar. */

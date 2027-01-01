@@ -27,7 +27,7 @@ export default function Rehabilitar({ selector, region, foco, onVer, onCompartir
   return (<>
     <div className="flex items-center"><Opciones nombre="Vista" de={[["Médica", "Médica"], ["Paciente", "Paciente"]]} valor={vista} onElegir={(v) => { setVista(v); setAbierto(""); onVer([]); }} />{vista === "Médica" && selector}</div>
     {vista === "Médica" ? (<>
-      <p className="mt-1 text-[14px] leading-snug text-[#4D637A]">Apruebe un ejercicio para poder agregarlo al plan. El paciente solo ve lo que usted agrega.</p>
+      <p className="mt-1 text-[calc(14px*var(--t))] leading-snug text-[#4D637A]">Apruebe un ejercicio para poder agregarlo al plan. El paciente solo ve lo que usted agrega.</p>
       <div role="group" aria-label="Fuente" className="mt-3 flex gap-2">{(["Propuestos", "Catálogo"] as const).map((f) => <Chip key={f} activo={f === fuente} onClick={() => { setFuente(f); setAbierto(""); onVer([]); }}>{f}</Chip>)}</div>
       {fuente === "Catálogo" && <input type="search" value={busca} onChange={(x) => setBusca(x.target.value)} placeholder="Buscar: banda, silla, glúteo" aria-label="Buscar ejercicio" className={`mt-3 ${campo}`} />}
       {!lista.length && <p className="mt-3">No hay ejercicios con esa búsqueda.</p>}

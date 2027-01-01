@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { calma } from "../ajustes";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
@@ -55,8 +56,8 @@ export class Interior {
     this.construir(); this.sarcomero(); this.esc.add(this.haz, this.sar);
     this.ctl = new OrbitControls(this.cam, this.r.domElement); Object.assign(this.ctl, { enableDamping: true, minDistance: 0.25, maxDistance: 34, enablePan: false }); this.ctl.addEventListener("start", () => { this.meta.va = false; });
     this.ro = new ResizeObserver(() => this.talla()); this.ro.observe(el); this.ir("musculo"); this.cam.position.copy(this.meta.p).multiplyScalar(1.4); this.ctl.target.copy(this.meta.t);
-    const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches; let antes = 0;
-    this.r.setAnimationLoop((t) => { const dt = Math.min(0.25, (t - antes) / 1000); antes = t; const s = (v: number) => (quieto ? 1 : 1 - Math.exp(-v * dt)); this.k += (this.kMeta - this.k) * s(4); uk.value = this.k; this.contraer(); const q = Math.abs(this.kMeta - this.k) > 1e-3; this.r.shadowMap.needsUpdate = q || this.sombras-- > 0; if (this.meta.va) { this.cam.position.lerp(this.meta.p, s(3.2)); this.ctl.target.lerp(this.meta.t, s(3.2)); if (this.cam.position.distanceTo(this.meta.p) < 0.003) this.meta.va = false; }
+    let quieto = calma(); let antes = 0;
+    this.r.setAnimationLoop((t) => { quieto = calma(); const dt = Math.min(0.25, (t - antes) / 1000); antes = t; const s = (v: number) => (quieto ? 1 : 1 - Math.exp(-v * dt)); this.k += (this.kMeta - this.k) * s(4); uk.value = this.k; this.contraer(); const q = Math.abs(this.kMeta - this.k) > 1e-3; this.r.shadowMap.needsUpdate = q || this.sombras-- > 0; if (this.meta.va) { this.cam.position.lerp(this.meta.p, s(3.2)); this.ctl.target.lerp(this.meta.t, s(3.2)); if (this.cam.position.distanceTo(this.meta.p) < 0.003) this.meta.va = false; }
       this.pulso.forEach((m, i) => { const f = quieto ? 0.6 : (t / 1500 + i * 0.08) % 1; m.position.copy(this.vias[i].getPoint(f)); m.visible = this.kMeta > 0.5; }); this.ctl.update(); const f = this.cam.position.x * 7 + this.cam.position.y * 13 + this.cam.position.z * 17; if (q || Math.abs(f - this.sello) > 1e-4 || this.sombras > 0) this.hasta = t + 700; this.sello = f; if (t > this.hasta && !(this.kMeta > 0.5 && !quieto)) return; this.r.render(this.esc, this.cam); this.dibujar(dt); });
   }
   private malla(g: THREE.BufferGeometry, m: THREE.Material, a: THREE.Object3D = this.haz) { const x = new THREE.Mesh(g, m); x.castShadow = x.receiveShadow = true; a.add(x); return x; }

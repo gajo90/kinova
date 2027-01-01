@@ -3,7 +3,7 @@ import type { Region } from "../data/estudio";
 /** Qué mueve sobre todo cada raíz, en una palabra, y entre qué vértebras sale. */
 export const SALIDA: Record<string, [mueve: string, sale: string]> = {
   C5: ["Hombro", "Sale entre C4 y C5"], C6: ["Muñeca", "Sale entre C5 y C6"], C7: ["Codo", "Sale entre C6 y C7"], C8: ["Agarre", "Sale entre C7 y T1"], T1: ["Dedos", "Sale entre T1 y T2"],
-  L2: ["Cadera", "Sale entre L2 y L3"], L3: ["Rodilla", "Sale entre L3 y L4"], L4: ["Tobillo", "Sale entre L4 y L5"], L5: ["D. gordo", "Sale entre L5 y S1"], S1: ["Puntillas", "Sale por el primer agujero del sacro"],
+  L2: ["Cadera", "Sale entre L2 y L3"], L3: ["Rodilla", "Sale entre L3 y L4"], L4: ["Tobillo", "Sale entre L4 y L5"], L5: ["Dedo gordo", "Sale entre L5 y S1"], S1: ["Puntillas", "Sale por el primer agujero del sacro"],
 };
 /** Vértebra vista desde arriba con sus dos raíces de color. */
 const Vertebra = ({ color, si }: { color: string; si: boolean }) => (
@@ -15,12 +15,12 @@ const Vertebra = ({ color, si }: { color: string; si: boolean }) => (
 /** Fila de cinco raíces: código, dibujo y lo que mueve. */
 export default function Columna({ actual, region, onElegir }: { actual: string; region: Region; onElegir: (z: Zona | null) => void }) {
   return (
-    <div role="group" aria-label={region === "pierna" ? "Raíces de la pierna" : "Raíces del brazo"} className="-mx-1 grid grid-cols-5 gap-1">
+    <div role="group" aria-label={region === "pierna" ? "Raíces de la pierna" : "Raíces del brazo"} className="raices -mx-1 grid grid-cols-5 gap-1">
       {RAIZ.filter((z) => z.region === region).map((z) => { const si = actual === z.id; return (
-        <button key={z.id} aria-pressed={si} aria-label={`Raíz ${z.id}, ${SALIDA[z.id][0].replace("D.", "dedo")}`} onClick={() => onElegir(z)} className={`min-w-0 rounded-2xl pt-1.5 pb-2 text-center transition active:scale-95 ${si ? "bg-[#CFE4F3]" : "bg-[#0B2A4A]/[.04]"}`}>
+        <button key={z.id} aria-pressed={si} onClick={() => onElegir(z)} className={`min-w-0 rounded-2xl pt-1.5 pb-2 text-center transition active:scale-95 ${si ? "elegido bg-[#CFE4F3]" : "bg-[#0B2A4A]/[.04]"}`}>
           <Vertebra color={z.color} si={si} />
-          <span className="mt-0.5 block font-display text-[17px] leading-tight font-bold">{z.id}</span>
-          <span className={`block text-[12px] leading-tight ${si ? "font-semibold text-[#00466F]" : "text-[#4D637A]"}`}>{SALIDA[z.id][0]}</span>
+          <span className="mt-0.5 block font-display text-[calc(17px*var(--t))] leading-tight font-bold">{z.id}</span>{" "}
+          <span className={`block text-[calc(12px*var(--t))] leading-tight ${si ? "font-semibold text-[#00466F]" : "text-[#4D637A]"}`}>{SALIDA[z.id][0]}</span>
         </button>); })}
     </div>
   );
