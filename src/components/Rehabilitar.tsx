@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CATALOGO, EJERCICIOS, buscarEjercicio, type Ejercicio } from "../data/ejercicios";
 import type { Region } from "../data/estudio";
 import { BOTON, Chip, Opciones } from "./ui";
+import Sello from "./Sello";
 
 type Item = { id: string; series: string; reps: string; veces: string };
 type Dia = Record<string, { hecho?: boolean; dolor?: number }>;
@@ -33,7 +34,7 @@ export default function Rehabilitar({ selector, region, foco, onVer, onCompartir
       <ul className="mt-2">{lista.slice(0, 60).map((e) => { const ok = aprob.includes(e.id), it = plan.find((i) => i.id === e.id); return (
         <li key={e.id} className="border-b border-[#0B2A4A]/10 py-1">
           <button aria-expanded={abierto === e.id} onClick={(x) => abrir(e, x.currentTarget)} className="flex min-h-12 w-full items-center justify-between gap-3 text-left"><span className="font-semibold">{e.nombre}</span><span className="shrink-0 text-sm text-[#41586F]">{it ? "En el plan" : ok ? "Aprobado" : "Por aprobar"}</span></button>
-          {abierto === e.id && <div className="pb-3"><p className="text-sm text-[#41586F]">{e.tipo}.{e.equipo ? ` ${e.equipo}.` : ""} {e.musculos.join(", ")}</p>{e.anim && <p className="mt-1 text-sm font-semibold text-[#0072B2]">El cuerpo muestra el movimiento.</p>}{pasos(e)}
+          {abierto === e.id && <div className="pb-3"><p className="text-sm text-[#41586F]">{e.tipo}.{e.equipo ? ` ${e.equipo}.` : ""} {e.musculos.join(", ")}</p>{e.anim && <p className="mt-1 text-sm font-semibold text-[#0072B2]">El cuerpo muestra el movimiento.</p>}{pasos(e)}<Sello id={`e:${e.id}`} />
             <div className="mt-3 flex flex-wrap gap-2"><Chip activo={ok} onClick={() => { setAprob(ok ? aprob.filter((x) => x !== e.id) : [...aprob, e.id]); if (ok) setPlan((p) => p.filter((i) => i.id !== e.id)); }}>{ok ? "Quitar aprobación" : "Aprobar"}</Chip>
               {ok && <Chip activo={!!it} onClick={() => setPlan((p) => (it ? p.filter((i) => i.id !== e.id) : [...p, { id: e.id, series: "", reps: "", veces: "" }]))}>{it ? "Quitar del plan" : "Agregar al plan"}</Chip>}</div>
             {it && <div className="mt-3 grid grid-cols-3 gap-2 text-sm"><label>Series<input inputMode="numeric" maxLength={4} value={it.series} onChange={(x) => cambiar(e.id, { series: x.target.value })} className={campo} /></label><label>Repeticiones<input maxLength={12} value={it.reps} onChange={(x) => cambiar(e.id, { reps: x.target.value })} className={campo} /></label><label>Frecuencia<input maxLength={24} placeholder="2 al día" value={it.veces} onChange={(x) => cambiar(e.id, { veces: x.target.value })} className={campo} /></label></div>}

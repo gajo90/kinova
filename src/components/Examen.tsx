@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MUSCULOS } from "../data/estudio";
 import type { Zona } from "../data/clinica";
+import { FICHAS, estadoDe, leerMarcas } from "../data/revision";
 import { armar, cerrar, historial, nombreTema, zonaDe, type Ambito, type Pregunta, type Registro, type Resultado } from "../data/examen";
 import { BOTON, BOTON2, Lista, Redondo } from "./ui";
 
@@ -20,13 +21,13 @@ export default function Examen({ toque, onPregunta, onActivo, onRepasar }: { toq
   useEffect(() => { if (!dentro || salir) return; let a = performance.now(); const t = setInterval(() => { const n = performance.now(), d = (n - a) / 1000; a = n; if (document.hidden || d > 2) return; usado.current += d; if (!reloj) return; const q = Math.max(0, LIMITE - usado.current); setQueda(q); if (q <= 0) resp.current(""); }, 200); return () => clearInterval(t); }, [dentro, i, reloj, salir]);
   useEffect(() => { if (toque.n === visto.current) return; visto.current = toque.n; if (!dentro || !p.valen || elegido) return; if (!MUSCULOS.some((m) => m.nombre === toque.nombre)) return setAviso(toque.nombre ? "Ese músculo no entra en el examen. Elige otro." : "Ahí no hay un músculo. Prueba otra vez."); setAviso(""); setElegido(toque.nombre); onPregunta(toque.nombre, true); }, [toque, dentro, p, elegido, onPregunta]);
 
-  if (!p && !reg) { const u = hist.slice(-6); return (<div ref={caja}>
+  if (!p && !reg) { const u = hist.slice(-6), mk = leerMarcas(), faltan = FICHAS.filter((x) => estadoDe(x, mk) !== "bien").length; return (<div ref={caja}>
     <p className="titulo mt-1">Examen</p><p className="mt-1 text-[16px] leading-snug text-[#34495F]">10 preguntas: tocar el cuerpo, elegir la respuesta y casos. La corrección sale al final.</p>
     <div className="mt-3 flex min-h-11 items-center"><span>Zona</span><Lista<Ambito> nombre="Zona del examen" de={[["todo", "Todo"], ["brazo", "Brazo"], ["tronco", "Tronco"], ["pierna", "Pierna"]]} valor={ambito} onElegir={setAmbito} /></div>
     <label className="flex min-h-11 items-center justify-between">{LIMITE} segundos por pregunta<input type="checkbox" checked={reloj} onChange={(e) => setReloj(e.target.checked)} className="size-6 accent-[#0072B2]" /></label>
     <button className={`mt-3 ${BOTON}`} onClick={() => empezar()}>Empezar</button>
     {u.length > 0 && <div className="mt-5"><h3 className="font-display text-[17px] font-semibold">Últimos exámenes</h3><ol className="mt-2 flex gap-2">{u.map((r, k) => <li key={k} className="flex flex-1 flex-col items-center text-[13px]" style={{ maxWidth: 64 }}><span className="font-semibold">{r.ok}/{r.n}</span><span className="mt-1 flex h-16 w-full items-end overflow-hidden rounded-lg bg-[#0B2A4A]/[.055]"><span className="w-full rounded-lg bg-[#0072B2]" style={{ height: `${(100 * r.ok) / r.n}%` }} /></span><span className="mt-1 text-[#4D637A]">{fecha(r.f)}</span></li>)}</ol></div>}
-    <p data-corte="" className="mt-4 text-[13px] text-[#4D637A]">Las preguntas salen de fichas que todavía no tienen revisión clínica.</p>
+    <p data-corte="" className="mt-4 text-[13px] text-[#4D637A]">{faltan ? `Las preguntas salen de las fichas de la app. Faltan ${faltan} de ${FICHAS.length} por revisar.` : "Las preguntas salen de fichas ya revisadas."}</p>
   </div>); }
 
   if (reg) { const mal = res.filter((r) => !r.ok); return (<div ref={caja}>
