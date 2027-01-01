@@ -42,7 +42,7 @@ const conPostura = (m: THREE.Material, u: Record<string, { value: unknown }>, fr
 /** Tejido muscular: fascículos, vetas, tendón nacarado y sombra húmeda entre músculos. */
 export const musculo = (datos: THREE.Texture, normal: THREE.Texture, activo: boolean, apagado = false) => {
   const u = { uF: { value: datos }, uR: { value: new THREE.Color("#ffffff") }, uBrillo: { value: activo ? 1 : 0 }, uG: { value: apagado ? 1 : 0 }, uC: { value: 0 }, uP: { value: new THREE.Vector4(0, 0, 0, 99) } };
-  const m = new THREE.MeshPhysicalMaterial({ map: datos, normalMap: normal, normalScale: new THREE.Vector2(1.15, 1.15), roughness: 0.5, clearcoat: 0.32, clearcoatRoughness: 0.42, sheen: 0.12, sheenRoughness: 0.5, sheenColor: new THREE.Color("#ff8a76"), envMapIntensity: 0.75, side: THREE.DoubleSide });
+  const m = new THREE.MeshPhysicalMaterial({ map: datos, normalMap: normal, normalScale: new THREE.Vector2(1.7, 1.7), roughness: 0.5, clearcoat: 0.5, clearcoatRoughness: 0.34, sheen: 0.12, sheenRoughness: 0.5, sheenColor: new THREE.Color("#ff8a76"), envMapIntensity: 0.75, side: THREE.DoubleSide });
   conPostura(m, u, (f) => f
     .replace("#include <map_pars_fragment>", `#include <map_pars_fragment>
 uniform vec3 uR; uniform float uBrillo; uniform float uG; uniform vec4 uP; float zt; float zh; float tapa;
@@ -50,12 +50,12 @@ uniform vec3 uR; uniform float uBrillo; uniform float uG; uniform vec4 uP; float
       vec3 vz(vec2 x){vec2 n=floor(x),f=fract(x);float a=9.,b=9.,id=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(i,j);vec2 o=vec2(hz(vec3(n+g,1.)),hz(vec3(n+g,7.)))*.8+.1;float d=length(g+o-f);if(d<a){b=a;a=d;id=hz(vec3(n+g,3.));}else if(d<b)b=d;}return vec3(a,b-a,id);}`)
     .replace("#include <map_fragment>", `
       if(dot(vP,uP.xyz)>uP.w) discard; tapa=(uP.w<90.&&!gl_FrontFacing)?1.:0.;
-      vec3 d=texture2D(map,vMapUv).rgb; float ce=smoothstep(.75,.18,vViewPosition.z); vec3 fi=texture2D(map,vMapUv*vec2(4.3,2.1)+.13).rgb; d.r=mix(d.r,clamp(d.r*.62+fi.r*.5-.05,0.,1.),ce); vec3 g=texture2D(map,vMapUv*vec2(.23,.31)+.37).rgb; zh=d.r;
+      vec3 d=texture2D(map,vMapUv).rgb; float ce=smoothstep(1.9,.25,vViewPosition.z); vec3 fi=texture2D(map,vMapUv*vec2(4.3,2.1)+.13).rgb; d.r=mix(d.r,clamp(d.r*.66+fi.r*.62-.14,0.,1.),ce); vec3 g=texture2D(map,vMapUv*vec2(.23,.31)+.37).rgb; zh=d.r;
       zt=smoothstep(.34,.66,vK.y+(d.r-.5)*.55*smoothstep(0.,.25,vK.y)*smoothstep(1.,.75,vK.y));
-      vec3 oscuro=vec3(.060,.004,.004), medio=vec3(.235,.020,.016), claro=vec3(.440,.078,.052);
+      vec3 oscuro=vec3(.034,.003,.003), medio=vec3(.205,.013,.011), claro=vec3(.430,.060,.040);
       float h=clamp(d.r*1.25-.12+(g.r-.5)*.35,0.,1.);
       vec3 carne=h<.5?mix(oscuro,medio,h*2.):mix(medio,claro,h*2.-1.);
-      carne*=.74+.50*vK.w; carne=mix(carne,vec3(.62,.36,.27),d.g*.38);
+      carne*=.74+.50*vK.w; carne*=mix(1.,smoothstep(.10,.42,d.r),.45); carne=mix(carne,vec3(.66,.40,.31),d.g*.46*smoothstep(.2,.7,fi.r+.15));
       vec3 ten=mix(vec3(.50,.40,.30),vec3(.86,.79,.67),clamp(d.r*1.1,0.,1.));
       vec3 col=mix(carne,ten,zt);
       vec3 som=pow(vec3(clamp(mix(vK.x*1.12,1.,uBrillo*(1.-uG)*.7),0.,1.)),vec3(1.35,1.9,1.95)); som=mix(som,vec3(1.),zt*.62); col*=mix(vec3(.13,.06,.06),vec3(1.),som);
@@ -65,7 +65,7 @@ uniform vec3 uR; uniform float uBrillo; uniform float uG; uniform vec4 uP; float
       col=mix(col,vec3(dot(col,vec3(.5,.35,.15)))*vec3(.80,.92,1.12)*1.35+.02,uG*.93);
       diffuseColor.rgb=col;`)
     .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
-      { float q=smoothstep(.75,.18,vViewPosition.z); vec3 fn=texture2D(normalMap,vNormalMapUv*vec2(4.3,2.1)+.13).xyz*2.-1.; normal=normalize(normal+tbn*vec3(fn.xy*.75*q,0.)); }`)
+      { float q=smoothstep(1.9,.25,vViewPosition.z); vec3 fn=texture2D(normalMap,vNormalMapUv*vec2(4.3,2.1)+.13).xyz*2.-1.; normal=normalize(normal+tbn*vec3(fn.xy*.75*q,0.)); }`)
     .replace("#include <clearcoat_normal_fragment_begin>", "if(tapa>.5) normal=normalize(mat3(viewMatrix)*uP.xyz);\n#include <clearcoat_normal_fragment_begin>")
     .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(.60-.16*zh,.36,zt);")
     .replace("#include <opaque_fragment>", `float bo=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),2.6); outgoingLight*=1.-.62*smoothstep(.25,.95,bo)*(1.-tapa); outgoingLight+=uBrillo*(uR*bo*.35+(1.-uG)*diffuseColor.rgb*.62); outgoingLight*=mix(.55,1.,max(vK.x,uBrillo*(1.-uG)))*hondo(vViewPosition.z);
@@ -109,7 +109,32 @@ export const nervio = (halo: boolean) => new THREE.ShaderMaterial({
   }`,
 });
 
-export const piel = () => conPostura(new THREE.MeshPhysicalMaterial({ color: "#D9BBA7", roughness: 0.66, sheen: 0.35, sheenColor: new THREE.Color("#F3D9C8"), sheenRoughness: 0.6, envMapIntensity: 0.5, side: THREE.DoubleSide }), { uC: { value: 0 } }, (f) => f, "piel");
+/** Piel: tono con manchas y rubor, poros, labios, cejas, pelo rapado, ojos y ropa. _k: sombra, ropa, labios o cejas, ojo. */
+export const piel = () => conPostura(new THREE.MeshPhysicalMaterial({ roughness: 0.56, sheen: 0.25, sheenColor: new THREE.Color("#FFB79A"), sheenRoughness: 0.5, clearcoat: 0.02, clearcoatRoughness: 0.08, envMapIntensity: 0.55, side: THREE.DoubleSide }), { uC: { value: 0 } }, (f) => f
+  .replace("#include <map_pars_fragment>", `#include <map_pars_fragment>
+    float ph(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+    float pn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(ph(i),ph(i+vec3(1,0,0)),f.x),mix(ph(i+vec3(0,1,0)),ph(i+vec3(1,1,0)),f.x),f.y),mix(mix(ph(i+vec3(0,0,1)),ph(i+vec3(1,0,1)),f.x),mix(ph(i+vec3(0,1,1)),ph(i+vec3(1,1,1)),f.x),f.y),f.z);}
+    float bola(vec3 c,float r){return smoothstep(r,0.,length(vec3(abs(vP.x),vP.yz)-c));}
+    float ce; float sRopa; float sOjo; float sLab; float sPelo;`)
+  .replace("#include <map_fragment>", `ce=smoothstep(1.5,.35,vViewPosition.z); sRopa=step(abs(vP.x),.2)*smoothstep(.7352,.7360,vP.y)*smoothstep(.9562,.9554,vP.y); sOjo=smoothstep(.4,.6,vK.w); float ax=abs(vP.x); sLab=vP.y<1.58?vK.z:0.; float ceja=vP.y>=1.58?vK.z:0.;
+    float m1=pn(vP*38.),m2=pn(vP*130.),m3=pn(vP*520.);
+    vec3 col=mix(vec3(.41,.200,.125),vec3(.53,.288,.190),m1*.6+m2*.4); col*=.93+.14*m3;
+    float rubor=bola(vec3(.045,1.562,.066),.034)*.75+bola(vec3(0.,1.566,.104),.020)*.8+bola(vec3(.078,1.585,-.005),.034)*.8+bola(vec3(.088,.46,.02),.07)*.5+bola(vec3(.215,1.09,-.03),.06)*.5+smoothstep(.84,.74,vP.y)*step(.2,ax)*.55+smoothstep(.06,.0,vP.y)*.5;
+    col=mix(col,col*vec3(1.16,.70,.62),clamp(rubor*(.7+.5*m2),0.,1.));
+    if(ce>.02){ float peca=smoothstep(.80,.90,pn(vP*330.))*smoothstep(.45,.8,m1); col*=1.-.22*peca*ce; }
+    float lin=vP.z>0.?1.600+.064*pow(clamp(vP.z/.082,0.,1.),1.6):1.600+vP.z*.62; sPelo=smoothstep(-.007,.012,vP.y-lin+.006*(m2-.5))*(1.-smoothstep(.0735,.0775,ax)*smoothstep(1.652,1.630,vP.y)); float raiz=sPelo*ce>.01?pn(vP*vec3(1900.,1500.,1900.)):.5; col=mix(col,vec3(.055,.036,.028),sPelo*mix(.74,.50+.45*raiz,ce));
+    if(ceja>.01) col=mix(col,vec3(.040,.024,.018),ceja*mix(.8,.45+.6*pn(vP*vec3(900.,2600.,900.)+vec3(vP.y*1200.,0.,0.)),ce));
+    if(sLab>.01) col=mix(col,vec3(.46,.165,.135)*(.86+.28*pn(vP*vec3(1300.,160.,300.))),sLab*.75);
+    vec3 sombra=mix(vec3(.30,.105,.070),vec3(1.),smoothstep(.02,.92,vK.x)); 
+    vec3 tela=mix(vec3(.030,.050,.085),vec3(.048,.076,.120),.5+.5*sin(vP.y*5200.)*sin((vP.x+vP.z)*5200.)*ce)*(.88+.24*m2); tela*=mix(.55,1.,smoothstep(0.,.006,min(abs(vP.y-.742),abs(vP.y-.936))+.0035)); col=mix(col,tela,sRopa); sombra=mix(sombra,vec3(mix(.35,1.,vK.x)),sRopa);
+    if(sOjo>.01){ vec2 g=vec2(ax-.0298,vP.y-1.5925); float re=length(g),an=atan(g.y,g.x); vec3 iris=mix(vec3(.105,.045,.018),vec3(.235,.115,.045),smoothstep(.0020,.0052,re)*(.55+.9*pn(vec3(an*9.,re*300.,1.)))); iris*=smoothstep(.0068,.0057,re); vec3 ojo=mix(iris,vec3(.47,.415,.38)-.08*pn(vP*600.),smoothstep(.0061,.0068,re)); ojo=mix(vec3(.004),ojo,smoothstep(.0023,.0028,re)); ojo*=mix(.22,1.,smoothstep(.0075,.0005,g.y)); col=mix(col,ojo,sOjo); sombra=mix(sombra,vec3(mix(.5,1.,vK.x)),sOjo); }
+    diffuseColor.rgb=col*sombra;`)
+  .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+    if(ce>.02){ float e=.00035,fr=980.; vec3 q=vP*fr; float a=pn(q)+.5*pn(vP*310.); vec3 gr=vec3(pn(q+vec3(e*fr,0,0))+.5*pn((vP+vec3(e,0,0))*310.)-a,pn(q+vec3(0,e*fr,0))+.5*pn((vP+vec3(0,e,0))*310.)-a,pn(q+vec3(0,0,e*fr))+.5*pn((vP+vec3(0,0,e))*310.)-a); normal=normalize(normal-mat3(viewMatrix)*gr*.42*ce*(1.-sOjo)*(1.+sLab*.5)); }`)
+  .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(mix(mix(mix(.60,.46,bola(vec3(0.,1.60,.09),.07)),.46,sLab),.92,max(sRopa,sPelo*.6)),.12,sOjo);")
+  .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n material.clearcoat=sOjo+.0001;")
+  .replace("#include <opaque_fragment>", `{ float bo=1.-abs(dot(normalize(vNormal),normalize(vViewPosition))); float pz=(1.-sOjo)*(1.-sRopa)*(1.-sPelo*.7); outgoingLight+=diffuseColor.rgb*vec3(.55,.12,.05)*pow(bo,2.2)*pz; outgoingLight*=1.-.30*smoothstep(.55,1.,bo); }
+#include <opaque_fragment>`), "piel");
 
 /** Territorio de sensibilidad: color sobre la piel con puntos que titilan como hormigueo. */
 export const territorio = () => new THREE.ShaderMaterial({

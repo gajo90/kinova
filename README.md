@@ -23,7 +23,7 @@ Cambia `appId` en `capacitor.config.ts` antes de publicar en tiendas (y vuelve a
 - `src/data/`: fichas, textos clínicos y movimientos (lo que debe revisar la médica).
 - `src/escena/`: visor 3D, materiales de músculo, hueso y nervio.
 - `public/modelos/`: modelo y texturas de fibra.
-- `modelo/`: proceso que genera el modelo (`columna.mjs` y `columna.py`: columna de detalle; `piel.mjs` y `piel*.py`: piel). `npm install` y `node generar.mjs <anatomy-atlas> <movement-lab> <z-anatomy-glb>`.
+- `modelo/`: proceso que genera el modelo (`columna.mjs` y `columna.py`: columna de detalle; `piel.mjs` y `piel_1…3.py`, `piel_zonas.py`: piel). `npm install` y `node generar.mjs <anatomy-atlas> <movement-lab> <z-anatomy-glb>`.
 
 ## Interior del músculo
 
