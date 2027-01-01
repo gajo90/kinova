@@ -20,10 +20,13 @@ vec3 ge(vec3 p,vec3 e,float a){float c=cos(a),s=sin(a);return p*c+cross(e,p)*s+e
 const vec3 jS=${v3(art.hombro)},jE=${v3(art.codo)},jW=${v3(art.muneca)},jC=${v3(art.escapula)},jK=${v3(art.rodilla)},jA=${v3(art.tobillo)},jH=vec3(-.09,.862,-.02),jT=vec3(0.,1.,-.04),jN=vec3(0.,1.46,-.035);
 // dobla lo que pasa de un nudillo como si se enrollara: f es hacia dónde apunta, n hacia dónde cierra
 vec3 enrolla(vec3 p,float d,float t,float h,vec3 f,vec3 n,float k){ if(t<=0.||k<.01) return p; float a=k*t,c=cos(a),s=sin(a); if(d<.5){ float u=dot(p,f),w=dot(p,n); return p+f*(u*c-w*s-u)+n*(u*s+w*c-w); } float R=1./k; return p-f*t-n*h+n*R+(f*s-n*c)*(R-h); }
-vec3 dedos(vec3 p,float d,vec3 r){ vec3 q=vec3(-abs(r.x),r.yz)-jW,f=vec3(0.,-.876,.482),n=vec3(0.,.482,.876); float t=max(0.,dot(q,f)-.086); p.x+=d*uDd.y*t*clamp(q.x+.0015,-.05,.05)*9.; return enrolla(p,d,t,dot(q,n),f,n,uDd.x*40.); }
+vec3 dedos(vec3 p,float d,vec3 r){ vec3 q=vec3(-abs(r.x),r.yz)-jW,f=vec3(0.,-.876,.482),n=vec3(0.,.482,.876); float t=max(0.,dot(q,f)-.086); p.x+=d*uDd.y*t*clamp(q.x+.0015,-.05,.05)*9.; return enrolla(p,d,t,dot(q,n),f,n,uDd.x*40.*mix(1.,mix(.10,1.,smoothstep(-.001,.008,q.x)),max(uDd.w,0.))); }
+// pulgar: se separa de la palma girando sobre su base; uDd.w negativo dice cuánto
+vec3 pulgar(vec3 p,float d,vec3 r){ vec3 q=vec3(-abs(r.x),r.yz)-jW,f=vec3(0.,-.876,.482),n=vec3(0.,.482,.876),u=normalize(vec3(-.55,0.,0.)+f*.835),b=jW+vec3(-.016,0.,0.)+f*.027; float t=dot(q,f),m=smoothstep(0.,.009,-q.x-.013-max(t-.03,0.)*.45)*smoothstep(.022,.05,t); return d*b+ge(p-d*b,normalize(cross(u,n)),-uDd.w*.62*m); }
 vec3 gordo(vec3 p,float d,vec3 r){ return enrolla(p,d,max(0.,r.z-.086),r.y-.012,vec3(0.,0.,1.),vec3(0.,1.,0.),uDd.z*19.*(.25+.75*smoothstep(-.103,-.094,-abs(r.x)))); }
 // mueve un punto (d=1) o una dirección (d=0); r es la posición en reposo
 vec3 poseG(vec3 p,float d,vec3 r){ float s=r.x<0.?1.:-1.; bool brazo=_p.x>0.||_p.w>0.; p.x*=s;
+ if(uDd.w<-.001&&_p.z>0.&&brazo) p=pulgar(p,d,r);
  if(uDd.x+uDd.y>.001&&_p.z>0.&&brazo) p=dedos(p,d,r); if(uDd.z>.001&&!brazo&&r.y<.07) p=gordo(p,d,r);
  if(!brazo){ if(_p.y>0.||_h>0.){ float L=(uCd.z>.5&&uCd.z<1.5&&r.x>0.)?0.:1.; p=d*jA+gx(p-d*jA,uL.y*_p.z*L); p=d*jK+gx(p-d*jK,uL.x*_p.y*L); p=d*jH+gx(p-d*jH,-uCd.x*_h*L); if(uCd.z<1.5) p=d*jH+gz(p-d*jH,-uCd.y*_h*L); else if(r.x<0.){ vec3 e=gx(jK+gx(jA-jK,uL.x)-jH,-uCd.x); p=d*jH+ge(p-d*jH,normalize(e),uCd.y*_h); } } }
  else { p=d*jW+gx(p-d*jW,uA.w*_p.z); p=d*jE+gx(p-d*jE,-uA.z*_p.y); p=d*jS+ge(p-d*jS,normalize(jE-jS),uBz.x*_p.x); p=d*jS+gz(gx(p-d*jS,-uA.y*.667*_p.x),-uA.x*.667*_p.x); p=d*jC+gz(gx(p-d*jC,-uA.y*.333*_p.w*_p.x),-(uA.x+uA.y*.35)*.333*_p.w); p+=d*_p.w*vec3(uBz.z*.7,uBz.y,-uBz.z); }

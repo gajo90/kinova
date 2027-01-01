@@ -1,5 +1,5 @@
 /** Postura del cuerpo 3D. Ángulos en grados; `sube` y `atras` en metros. Todo lo que no se nombra queda en reposo. */
-export type Pose = { abd?: number; flex?: number; rot?: number; codo?: number; muneca?: number; sube?: number; atras?: number; cadera?: number; separa?: number; rodilla?: number; tobillo?: number; /** dedos de la mano: cerrar, separar; dedo gordo del pie: levantar. De 0 a 1 */ dedos?: number; abanico?: number; gordo?: number; tronco?: number; gira?: number; inclina?: number; baja?: number; fondo?: number; /** solo la pierna derecha */ uno?: boolean; /** las dos piernas dobladas y la derecha se abre con los pies juntos */ abre?: boolean; /** cuerpo entero: inclinación, giro de lado y posición */ raiz?: [number, number, number, number] };
+export type Pose = { abd?: number; flex?: number; rot?: number; codo?: number; muneca?: number; sube?: number; atras?: number; cadera?: number; separa?: number; rodilla?: number; tobillo?: number; /** dedos de la mano: cerrar, separar; dedo gordo del pie: levantar. De 0 a 1 */ dedos?: number; /** 1: índice y medio no se doblan */ bendicion?: number; /** pulgar: separarlo de la palma, de 0 a 1 */ pulgar?: number; abanico?: number; gordo?: number; tronco?: number; gira?: number; inclina?: number; baja?: number; fondo?: number; /** solo la pierna derecha */ uno?: boolean; /** las dos piernas dobladas y la derecha se abre con los pies juntos */ abre?: boolean; /** cuerpo entero: inclinación, giro de lado y posición */ raiz?: [number, number, number, number] };
 const sen = (g: number) => Math.sin((g * Math.PI) / 180), cos = (g: number) => Math.cos((g * Math.PI) / 180), MUSLO = 0.42, PIERNA = 0.36;
 const GRADOS = 180 / Math.PI;
 /** Boca arriba con los pies apoyados. `alza`: cuánto sube la pelvis, con los hombros y los pies quietos. */
@@ -14,7 +14,7 @@ export const POSES: Record<string, (g: number) => Pose> = {
   rotacion: (g) => ({ codo: 90, rot: g }), encoger: (g) => ({ sube: (g / 100) * 0.032 }), retraer: (g) => ({ atras: (g / 100) * 0.026 }),
   cadera: (g) => ({ cadera: g, rodilla: g, uno: true }), separar: (g) => ({ separa: g, uno: true }), extender: (g) => ({ cadera: -g, uno: true }), rodillaPie: (g) => ({ rodilla: g, uno: true }),
   sentado: (g) => ({ cadera: 85, rodilla: 85 - g, uno: true }), cuello: (g) => ({ gira: g }), inclinar: (g) => ({ inclina: g }), tronco: (g) => ({ tronco: g }),
-  puno: (g) => ({ dedos: g / 100 }), abanico: (g) => ({ abanico: g / 100 }), gordo: (g) => ({ gordo: g / 100 }),
+  puno: (g) => ({ dedos: g / 100 }), bendicion: (g) => ({ dedos: g / 100, bendicion: 1 }), pulgar: (g) => ({ pulgar: g / 100 }), abanico: (g) => ({ abanico: g / 100 }), gordo: (g) => ({ gordo: g / 100 }),
   puente: (g) => bocaArriba(g), abdominal: (g) => ({ ...bocaArriba(0), tronco: g, flex: g * 1.2 }), cuadriceps: (g) => ({ rodilla: 14 - g, cadera: (14 - g) * 0.5, raiz: tumbar(-90, 1.4, -0.72) }),
   almeja: (g) => ({ cadera: 45, rodilla: 85, separa: g, abre: true, raiz: [0, -90, 0.3, 0] }),
   pared: (g) => ({ flex: 80, codo: g }), flexores: (g) => ({ flex: 75, muneca: g }), zancada: (g) => ({ cadera: -18, tobillo: -g, uno: true }),

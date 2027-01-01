@@ -1,8 +1,8 @@
 // De dónde sale cada ficha. Contrastado el 1 de enero de 2027 con las tablas enlazadas.
 // No se corrige nada en silencio: si la tabla calla o dice otra cosa, la ficha lo muestra para que lo decida quien revisa.
-import { MUSCULOS } from "./estudio"; import { ASIA } from "./raices";
+import { MUSCULOS } from "./estudio"; import { ASIA } from "./raices"; import { FUENTE_LESION, REFERENCIA } from "./referencias";
 export type Fuente = { nombre: string; url: string };
-export type Respaldo = { fuente: Fuente | null; /** campo → lo que hay que mirar */ notas: Record<string, string> };
+export type Respaldo = { fuente: Fuente | null; /** campo → lo que hay que mirar */ notas: Record<string, string>; /** la ficha no salió de ahí, pero ahí se puede contrastar */ contrastar?: boolean };
 const TT = "https://anatomy.ttuhscep.edu/anatomytables/";
 const F = {
   brazo: { nombre: "Texas Tech, miembro superior", url: `${TT}muscles_upperlimb.html` },
@@ -31,6 +31,8 @@ const NOTAS: Record<string, Record<string, string>> = {
 /** `id` es el de la ficha de revisión; solo los músculos tienen fuente contrastada. */
 export const respaldoDe = (id: string): Respaldo => {
   if (/^p:C[234]$|^p:[TL]|^p:S/.test(id)) return { fuente: ASIA, notas: { Mueve: "La fuente solo cubre el punto de la piel. La función es un resumen sin fuente, por confirmar." } };
+  if (id.startsWith("l:")) return { fuente: FUENTE_LESION[id.slice(2)] ?? null, notas: {}, contrastar: true };
+  if (id.startsWith("e:")) return { fuente: REFERENCIA[id.slice(2)]?.fuente ?? null, notas: {}, contrastar: true };
   if (id.startsWith("g:")) return { fuente: ASIA, notas: id === "g:C5" ? { "Lo que se enseña": "El examen prueba C5 doblando el codo, no separando el brazo." } : {} };
   const m = id.startsWith("m:") && MUSCULOS.find((x) => x.nombre === id.slice(2)); if (!m) return { fuente: null, notas: {} };
   const n = m.nombre, fuente = m.region !== "tronco" ? F[m.region] : ABDOMEN.includes(n) ? F.abdomen : ESPALDA.includes(n) ? F.espalda : F.todos;
