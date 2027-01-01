@@ -1,6 +1,6 @@
 # Comprueba que la app compila antes de que Netlify la ponga en línea.
 name: Comprobar
-on: { push: { branches: [main] }, pull_request: {} }
+on: { pull_request: {} }
 permissions: { contents: read }
 jobs:
   web:

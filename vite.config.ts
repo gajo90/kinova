@@ -9,7 +9,7 @@ export default defineConfig({
     registerType: "prompt", injectRegister: null, includeAssets: ["icono.svg", "apple-touch-icon.png"],
     // el modelo 3D se guarda al instalar para que la app funcione sin conexión
     workbox: { globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2,glb}"], maximumFileSizeToCacheInBytes: 20e6 },
-    manifest: { id: "/", name: "Kinova", short_name: "Kinova", description: "Atlas 3D de músculos, nervios y raíces para estudiar y explicar.", lang: "es", start_url: "./", scope: "./", display: "standalone", background_color: "#E6EDF2", theme_color: "#E6EDF2", categories: ["medical", "education"],
+    manifest: { id: "./", name: "Kinova", short_name: "Kinova", description: "Atlas 3D de músculos, nervios y raíces para estudiar y explicar.", lang: "es", start_url: "./", scope: "./", display: "standalone", background_color: "#E6EDF2", theme_color: "#E6EDF2", categories: ["medical", "education"],
       icons: [{ src: "icono-192.png", sizes: "192x192", type: "image/png" }, { src: "icono-512.png", sizes: "512x512", type: "image/png" }, { src: "icono-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] },
   })],
 });
