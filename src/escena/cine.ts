@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { medida } from "./visor";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
@@ -50,7 +51,7 @@ export class Cine {
     this.ro = new ResizeObserver(() => this.talla()); this.ro.observe(el); let antes = 0, lento = 0.016, n = 0;
     this.r.setAnimationLoop((t) => { if (!this.lista) { antes = t; return; } const dt = Math.min(0.1, (t - antes) / 1000); antes = t; uT.value = t / 1000; if (this.meta.va) { const s = this.quieto || this.entra ? 1 : 1 - Math.exp(-2.6 * dt); this.cam.position.lerp(this.meta.p, s); this.ctl.target.lerp(this.meta.t, s); if (this.entra) { this.entra = false; this.cam.position.lerp(this.meta.t, this.quieto ? 0 : -0.35); } if (this.cam.position.distanceTo(this.meta.p) < 0.004) this.meta.va = false; } if (!this.quieto) this.polvo.rotation.y = t / 60000; this.cada(this.quieto ? -1 : t / 1000, dt); this.ctl.update(); this.comp.render(); this.dibujar(dt);
       // si va por debajo de 45 cuadros, baja la resolución
-      if (dt < 0.1) { lento = lento * 0.94 + dt * 0.06; if (lento > 0.022 && ++n > 45) { n = 0; lento = 0.016; if (this.ratio > 1) { this.ratio = Math.max(1, this.ratio * 0.82); this.lienzo(); } else this.bloom.enabled = false; } } });
+      if (dt < 0.1) { lento = lento * 0.94 + dt * 0.06; if (lento > Math.max(0.022, medida.pulso * 1.35) && ++n > 45) { n = 0; lento = 0.016; if (this.ratio > 1) { this.ratio = Math.max(1, this.ratio * 0.82); this.lienzo(); } else this.bloom.enabled = false; } } });
   }
   private m(g: THREE.BufferGeometry, mat: THREE.Material, en: THREE.Object3D = this.g) { const x = new THREE.Mesh(g, mat); en.add(x); return x; }
   private inst(g: THREE.BufferGeometry, mat: THREE.Material, n: number, f: (i: number, M: THREE.Matrix4) => void) { const x = new THREE.InstancedMesh(g, mat, n), M = new THREE.Matrix4(); for (let i = 0; i < n; i++) { M.identity(); f(i, M); x.setMatrixAt(i, M); } x.frustumCulled = false; this.g.add(x); return x; }
