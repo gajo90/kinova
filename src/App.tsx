@@ -97,8 +97,9 @@ export default function App() {
     if (otro) return v.rotular([{ titulo: otro, musculo: otro, de: "centro" }]);
     v.nombrar(!revisa && verNombres && espacio === "Explorar" && (capa === "Músculos"));
   }, 60); return () => clearTimeout(t); }, [espacio, musculo, zona, mov, capa, les, dano, lado, corte === null, otro, verNombres, plano, paso, revisa]);
+  useEffect(() => { const d = document.getElementById("nervios"), e = d?.querySelector<HTMLElement>("[aria-pressed=true]"); if (d && e) d.scrollLeft += e.getBoundingClientRect().left - d.getBoundingClientRect().left - (d.clientWidth - e.offsetWidth) / 2; }, [zona, musculo]);
   const atras = useRef<() => boolean>(() => false);
-  atras.current = () => { if (paso) { irPaso(0); return true; } if (dentro) { setDentro(null); return true; } if (mov) { cerrarMov(); return true; } if (paciente) { setPaciente(false); return true; } if (q) { setQ(""); return true; } if (musculo || otro) { soltar(); return true; } if (zona) { setZona(null); return true; } if (espacio !== "Explorar") { ir("Explorar"); return true; } return false; };
+  atras.current = () => { if (paso) { irPaso(0); return true; } if (dentro) { setDentro(null); return true; } if (mov) { cerrarMov(); return true; } if (paciente) { setPaciente(false); return true; } if (q) { setQ(""); return true; } if (musculo || otro) { soltar(); return true; } if (zona) { irZona(null); return true; } if (grupo || altura !== "bajo") { setGrupo(""); setAltura("bajo"); if (espacio === "Explorar") { visor.current?.vista("cuerpo", 0.3); return true; } } if (espacio !== "Explorar") { ir("Explorar"); return true; } return false; };
   useEffect(() => { if (!Capacitor.isNativePlatform()) return; const h = Nativa.addListener("backButton", () => { if (!atras.current()) Nativa.exitApp(); }); return () => { h.then((x) => x.remove()); }; }, []);
 
   const luego = (f: () => void) => requestAnimationFrame(() => requestAnimationFrame(f));
@@ -109,13 +110,16 @@ export default function App() {
   const dañar = (z: Zona, n: number) => { vibrar(); setDano(z); setNivel(n); setPaciente(false); setCae(false); setRotulo(""); luego(() => { if (!visor.current?.irAMarca(z.tipo === "Raíz" ? 0.8 : 1.05)) casa(z.region); }); };
   const abrir = (m: Musculo) => { setAltura("medio"); setEspacio("Explorar"); setRegion(m.region); setMusculo(m); setOtro(""); setQ(""); setRotulo(""); cerrarMov(); vibrar(); if (capa === "Piel") setCapa("Músculos"); luego(() => visor.current?.presentar([m.nombre])); };
   abrirRef.current = abrir;
-  const irZona = (z: Zona | null) => { if (espacio === "Lesión") { if (z) dañar(z, 0); return; } vibrar(); cerrarMov(); setRotulo(""); if (espacio !== "Explorar") setEspacio("Explorar"); if (z) setRegion(z.region); setAltura(z ? "medio" : "bajo"); setZona(z); setMusculo(null); setOtro(""); if (z && musculosDe(z).length) { const f = nombres(musculosDe(z)); luego(() => visor.current?.presentar(f, 1.5)); } else if (z) casa(z.region); else visor.current?.vista("cuerpo", 0.3); };
-  const soltar = () => { setAltura("bajo"); setGrupo(""); setMusculo(null); setOtro(""); setZona(null); setRotulo(""); visor.current?.vista("cuerpo", 0.3); };
+  const irZona = (z: Zona | null) => { if (espacio === "Lesión") { if (z) dañar(z, 0); return; } vibrar(); cerrarMov(); setRotulo(""); if (espacio !== "Explorar") setEspacio("Explorar"); if (z ?? zona) setRegion((z ?? zona)!.region); setIndice((z ?? zona)?.tipo === "Nervio" ? "Nervios" : "Raíces"); setGrupo(""); setAltura("medio"); setZona(z); setMusculo(null); setOtro(""); if (z && musculosDe(z).length) { const f = nombres(musculosDe(z)); luego(() => visor.current?.presentar(f, 1.5)); } else if (z) casa(z.region); else visor.current?.vista("cuerpo", 0.3); };
+  /** cambia de raíz o nervio sin salir de la ficha; si se miraba de cerca, sigue de cerca */
+  const otraZona = (z: Zona | null) => { if (!z || z === zona) return; const cerca = rotulo.startsWith("Raíz "); irZona(z); if (cerca) acercar("raiz", z.id); };
+  /** vuelve a la lista de donde salió el músculo, o al inicio si se tocó en el cuerpo */
+  const soltar = () => { const g = REGIONES.flatMap((r) => GRUPOS[r]).find(([n]) => n === grupo); setAltura(g ? "medio" : "bajo"); if (g) { setMusculo(null); setOtro(""); setZona(null); setRotulo(""); setIndice("Músculos"); visor.current?.vista(g[2], g[3], "r"); return; } setMusculo(null); setOtro(""); setZona(null); setRotulo(""); visor.current?.vista("cuerpo", 0.3); };
   const tocar = useCallback((t: Toque) => {
     setGuia(false); try { localStorage.setItem("kinova-guia", "1"); } catch { /* sin almacenamiento */ }
     if (espacio === "Estudiar") { setToque((x) => ({ nombre: t.musculo ?? "", n: x.n + 1 })); return; }
     if (espacio !== "Explorar") { setRotulo(t.texto); return; }
-    if (t.vacio) { setAltura("bajo"); setMusculo(null); setOtro(""); setZona(null); setRotulo(""); return; }
+    if (t.vacio) { setAltura("bajo"); setOtro(""); return; } // un toque al aire solo baja el panel: no se pierde la ficha
     const m = MUSCULOS.find((x) => x.nombre === t.musculo), z = TODAS.find((x) => x.id === t.zona); setRotulo("");
     if (m) { vibrar(); setMusculo(m); setOtro(""); setRegion(m.region); setAltura((a) => (a === "bajo" ? "medio" : a)); requestAnimationFrame(() => visor.current?.presentar([m.nombre])); }
     else if (t.musculo) { vibrar(); setMusculo(null); setZona(null); setOtro(t.musculo); setAltura("bajo"); requestAnimationFrame(() => visor.current?.presentar([t.musculo!])); }
@@ -197,7 +201,8 @@ export default function App() {
             <div data-corte="" className="h-4" />{(nervio || RAIZ.some((z) => musculosDe(z).includes(musculo))) && <><h3 className="font-display text-[17px] font-semibold">De dónde viene la orden</h3><div className="mt-2 flex flex-wrap gap-2">{RAIZ.filter((z) => musculosDe(z).includes(musculo)).map((z) => <Chip key={z.id} color={COLOR[z.id]} onClick={() => irZona(z)}>{z.id}</Chip>)}{nervio && <Chip onClick={() => irZona(nervio)}>Nervio {nervio.id}</Chip>}</div></>}
             <h3 className={titulo}>Ver de cerca</h3><div className="mt-2 flex flex-wrap gap-2">{([["origen", "Origen"], ["insercion", "Inserción"], ["entrada", "Entrada del nervio"]] as const).map(([k, n]) => <Chip key={k} onClick={() => { setCorte(null); acercar(k, musculo.nombre); }}>{n}</Chip>)}</div>
             <Dato t="Inervación">{musculo.nervio}, {musculo.raices}</Dato><Dato t="Origen">{musculo.origen}</Dato><Dato t="Inserción">{musculo.insercion}</Dato><Sello id={`m:${musculo.nombre}`} />
-          </>) : zona ? (<><Cabeza titulo={`${zona.tipo} ${zona.id}`} nota={zona.movimientos} volver="Cuerpo entero" onVolver={() => irZona(null)} />
+          </>) : zona ? (<><Cabeza titulo={`${zona.tipo} ${zona.id}`} nota={zona.movimientos} volver={zona.tipo === "Raíz" ? "Volver a las raíces" : "Volver a los nervios"} onVolver={() => irZona(null)} />
+            {zona.tipo === "Raíz" ? <Columna region={zona.region} actual={zona.id} onElegir={otraZona} /> : <div role="group" id="nervios" aria-label="Cambiar de nervio" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">{NERVIO.filter((z) => z.region === zona.region).map((z) => <Chip key={z.id} className="shrink-0" activo={z === zona} onClick={() => otraZona(z)}>{z.id}</Chip>)}</div>}
             <div className="mt-3 flex flex-wrap gap-2">{zona.tipo === "Raíz" && <Chip onClick={() => acercar("raiz", zona.id)}>Ver de cerca</Chip>}{territorioDe(zona.id).length > 0 && <Chip activo={capa === "Piel"} onClick={() => setCapa(capa === "Piel" ? "Músculos" : "Piel")}>Dónde se siente</Chip>}<Chip onClick={() => { setEspacio("Lesión"); dañar(zona, 0); }}>Simular lesión</Chip></div>
             <Dato t="Sensibilidad">{zona.sensibilidad}</Dato><Dato t="Reflejo">{zona.reflejo}</Dato><Dato t="Causas frecuentes">{zona.causas}</Dato><Sello id={`z:${zona.id}`} />
             {musculosDe(zona).length > 0 && <><h3 className={titulo}>{musculosDe(zona).length} músculos dependen de {zona.tipo === "Raíz" ? "esta raíz" : "este nervio"}</h3>{lista(musculosDe(zona))}</>}</>)

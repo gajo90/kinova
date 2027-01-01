@@ -40,7 +40,7 @@ export default function Preguntas({ casos, region, onMusculo }: { casos: boolean
         </button>
       ))}
       {r && (<><p className="my-2 text-sm">{p.nota}</p>
-        <button className="mt-1 min-h-12 w-full rounded-full bg-[#0072B2] font-semibold text-white" onClick={() => { setP(nueva(casos, p.clave, region)); setR(null); }}>Siguiente</button></>)}
+        <button className="mt-1 min-h-12 w-full rounded-full bg-[#0072B2] font-semibold text-white" onClick={() => { setP(nueva(casos, p.clave, region)); setR(null); }}>Siguiente</button></>)}<div data-corte="alto" />
     </div>
   );
 }

@@ -6,6 +6,7 @@ body { background: #E6EDF2; color: #0B2A4A; margin: 0; -webkit-tap-highlight-col
 :focus-visible { outline: 3px solid #0072B2; outline-offset: 2px; }
 .titulo { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.4rem, 6.1vw, 1.9rem); line-height: 1.06; letter-spacing: -.015em; text-wrap: balance; }
 .rotulos, .rotulos-trazo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+.rotulos { scroll-margin-top: env(safe-area-inset-top); }
 .rotulos > div { position: absolute; left: 0; top: 0; line-height: 1.25; }
 .rotulos strong { display: block; font-size: 15px; font-weight: 700; }
 .rotulos strong, .rotulos span { text-shadow: 0 0 3px #F0F5F8, 0 0 6px #F0F5F8, 0 0 10px #F0F5F8; }
@@ -26,7 +27,7 @@ body { background: #E6EDF2; color: #0B2A4A; margin: 0; -webkit-tap-highlight-col
 .rotulos-trazo.noche circle { fill: #050A1A; stroke: #fff; }
 
 /* superficies flotantes */
-.vidrio { background: rgb(249 251 253 / .95); box-shadow: 0 0 0 .5px rgb(11 42 74 / .1), 0 4px 18px rgb(11 42 74 / .1); }
+.vidrio { background: #F9FBFD; box-shadow: 0 0 0 .5px rgb(11 42 74 / .1), 0 4px 18px rgb(11 42 74 / .1); }
 .hoja { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 @keyframes aparece { from { opacity: 0; transform: translateY(6px); } }
 .aparece { animation: aparece .28s cubic-bezier(.22,1,.36,1); }
