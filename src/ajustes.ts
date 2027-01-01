@@ -14,4 +14,4 @@ export const useAjustes = () => useSyncExternalStore((f) => { oyen.add(f); retur
 export const calma = () => a.calma || mq.matches;
 
 /** mientras el dedo mueve el panel, el cuerpo deja de dibujarse y toda la potencia va al gesto */
-export const gestoPanel = { activo: false };
+export const gestoPanel = { hasta: 0 };

@@ -59,7 +59,7 @@ export class Visor {
     let quieto = calma();
     let sello = 0, antes = 0, lento = 0.016, cuenta = 0, turno = 0, movia = false, pintado = 0;
     this.r.setAnimationLoop((t) => {
-      if (this.quieta || !this.mat || gestoPanel.activo) { antes = t; return; }
+      if (this.quieta || !this.mat || performance.now() < gestoPanel.hasta) { antes = t; return; }
       quieto = calma(); const dt = Math.min(0.25, (t - antes) / 1000); antes = t; const suave = (v: number) => (quieto ? 1 : 1 - Math.exp(-v * dt));
       if (this.ciclo && !this.parado) this.fase = (this.fase + (dt * this.ritmo) / 4.2) % 1;
       if (this.ciclo && this.fase !== this.faseVista) { this.faseVista = this.fase; const [id, a, b] = this.ciclo, f = this.fase, k = f < 0.35 ? f / 0.35 : f < 0.45 ? 1 : f < 0.92 ? 1 - (f - 0.45) / 0.47 : 0, s = k * k * (3 - 2 * k); this.mover(id, a + (b - a) * s * this.potencia.amplitud, s * this.potencia.vientre); }
@@ -72,6 +72,8 @@ export class Visor {
       const dist = this.cam.position.distanceTo(this.ctl.target), z = Math.min(1.1, dist * 0.42); comun.uZ.value = dist;
       this.sol.target.position.copy(this.ctl.target); this.sol.position.set(-0.75, 0.95, 0.55).applyQuaternion(this.cam.quaternion).multiplyScalar(1.4).add(this.ctl.target);
       const sc = this.sol.shadow.camera; if (Math.abs(sc.right - z) > z * 0.03) { sc.left = sc.bottom = -z; sc.right = sc.top = z; sc.near = 0.2; sc.far = 3.4; sc.updateProjectionMatrix(); this.sol.shadow.radius = 2.5; }
+      // el elegido se enciende al tocarlo y los demás se apagan un poco
+      if (this.mat) { const u = this.mat.normal.u.uAp, v = u.value + (this.apagar - u.value) * suave(6); if (Math.abs(v - u.value) > 0.002) { u.value = v; this.sucio = true; } const k = quieto ? 0 : Math.max(0, 1 - (t - this.destello) / 900), b = this.mat.activo.u.uBrillo; if (k > 0 || b.value !== 1) { b.value = 1 + Math.sin(k * Math.PI) * 0.9; if (k <= 0) b.value = 1; this.sucio = true; } }
       for (const p of this.piezas) { const b = p.malla.userData.p0 as THREE.Vector3 | undefined; if (!b) continue; const o = this.alza.get(p), x = b.x + (o?.x ?? 0), y = b.y + (o?.y ?? 0), q = b.z + (o?.z ?? 0), m = p.malla.position; if (Math.abs(m.x - x) + Math.abs(m.y - y) + Math.abs(m.z - q) > 1e-5) { const k = suave(5.5); m.x += (x - m.x) * k; m.y += (y - m.y) * k; m.z += (q - m.z) * k; this.sucio = true; } }
       // las sombras solo se recalculan si algo se movió
       const firma = this.cam.position.x * 7 + this.cam.position.y * 13 + this.cam.position.z * 17 + dist * 3 + comun.uA.value.lengthSq() * 11 + comun.uL.value.lengthSq() * 19 + comun.uBz.value.lengthSq() * 900 + comun.uCd.value.lengthSq() * 23 + comun.uTr.value.lengthSq() * 29 + comun.uRz.value.lengthSq() * 31 + comun.uDd.value.lengthSq() * 37, mueve = Math.abs(firma - sello) > 1e-4 || this.sucio; sello = firma; this.sucio = false; if (mueve) this.hasta = t + 900;
@@ -131,7 +133,7 @@ export class Visor {
     this.estado = e; this.sucio = true; if (!this.mat) return; if (e.capa === "Piel" || e.zonas?.length) this.traerPiel?.();
     const fichas = MUSCULOS.filter((m) => e.musculos.includes(m.nombre)), hay = e.musculos.length > 0 || !!e.zona;
     const raices = COLOR[e.zona] ? [e.zona] : RAIZ.filter((z) => musculosDe(z).some((m) => fichas.includes(m))).map((z) => z.id);
-    const res = fichas.flatMap((m) => DE_FICHA.filter(([es]) => es.test(m.nervio)).map(([, en]) => en)); for (const [r, , z] of NERVIOS) if (z && z === e.zona) res.push(r); const sep = !!e.separar && hay && e.capa === "Músculos" && !this.detalle && !e.lesion, ls = ATRAS.test(e.musculos[0] ?? "") ? "r" : "l"; this.alza.clear(); const ocultos = new Set<Pieza>(); if (sep) this.preparar(e.musculos, ls, ocultos);
+    const res = fichas.flatMap((m) => DE_FICHA.filter(([es]) => es.test(m.nervio)).map(([, en]) => en)); for (const [r, , z] of NERVIOS) if (z && z === e.zona) res.push(r); const sep = !!e.separar && hay && e.capa === "Músculos" && !this.detalle && !e.lesion, ls = ATRAS.test(e.musculos[0] ?? "") ? "r" : "l"; this.alza.clear(); const ocultos = new Set<Pieza>(); if (sep) this.preparar(e.musculos, ls, ocultos); this.apagar = sep ? 1 : 0;
     const deCerca = !!this.col && !!this.raizCerca; if (this.col) { this.col.grupo.visible = deCerca; if (deCerca) this.col.pintar(this.raizCerca, this.ladoCerca); }
     const piel = e.capa === "Piel", les = e.lesion; const suma: THREE.Vector3[] = [];
     this.ramificar(e.separar && hay && e.capa === "Músculos" && !e.lesion && e.musculos.length === 1 ? e.musculos[0] : "", ls);
@@ -158,6 +160,7 @@ export class Visor {
     this.pulso = deCerca || this.ramaPieza.length > 0 || this.piezas.some((p) => p.malla.visible && (p.tipo === "z" || (p.tipo === "n" && (p.malla.material as THREE.ShaderMaterial).uniforms.vivo.value > 0))); this.despertar();
   }
   /** Calcula hacia dónde se desprende cada pieza elegida y qué músculos la tapan. */
+  private apagar = 0; private destello = -9999;
   private preparar(nombres: string[], lado: string, ocultos: Set<Pieza>) {
     this.escena.updateMatrixWorld(true); const el = this.piezas.filter((p) => /[mc]/.test(p.tipo) && nombres.includes(p.nombre) && p.lado === lado); if (!el.length) return; const s = lado === "l" ? 1 : -1, varios = nombres.length > 1;
     const centro = (p: Pieza) => { const g = p.malla.geometry; if (!g.boundingBox) g.computeBoundingBox(); return g.boundingBox!.getCenter(new THREE.Vector3()).multiply(p.malla.scale).add(p.malla.userData.p0); }; const cs = el.map(centro), medio = cs.reduce((a, b) => a.clone().add(b), new THREE.Vector3()).divideScalar(cs.length);
@@ -167,7 +170,9 @@ export class Visor {
     el.forEach((p, i) => { const c = cs[i], brazo = Math.abs(c.x) > 0.16 && c.y > 0.7, pierna = c.y < 0.8; const eje = brazo ? new THREE.Vector3(s * 0.21, c.y, -0.03) : pierna ? new THREE.Vector3(s * 0.08, c.y, -0.03) : new THREE.Vector3(0, c.y, -0.01); const fuera = c.clone().sub(eje).setY(0); if (fuera.lengthSq() < 1e-5) fuera.set(s, 0, 0); fuera.normalize();
       const o = fuera.clone().multiplyScalar(varios ? 0.03 : 0.05).add(new THREE.Vector3(s * (varios ? 0.035 : 0.085), varios ? 0 : 0.015, 0)); if (varios) o.add(c.clone().sub(medio).multiply(new THREE.Vector3(0.28, 0.2, 0.25))); else if (el.length > 1) o.add(c.clone().sub(medio).multiplyScalar(0.55)); o.multiplyScalar(talla); this.alza.set(p, o);
       if (nueva) { const P = p.malla.geometry.getAttribute("position"), n = varios ? 7 : 26, ray = new THREE.Raycaster(); ray.far = 0.07; for (let k = 0; k < n; k++) { const v = new THREE.Vector3().fromBufferAttribute(P, Math.floor(((k + 0.5) / n) * P.count)).multiply(p.malla.scale).add(p.malla.userData.p0); rayos++; ray.set(v.addScaledVector(fuera, 0.001), fuera); const vistos = new Set<THREE.Object3D>(); for (const h of ray.intersectObjects(otras.map((x) => x.malla), false)) vistos.add(h.object); for (const q of otras) if (vistos.has(q.malla)) cuenta.set(q, (cuenta.get(q) ?? 0) + 1); } } });
-    if (nueva) { for (const [q, n] of cuenta) if (n / rayos > (varios ? 0.1 : 0.16)) tapas.push(q); this.tapan.set(clave, tapas); } for (const q of tapas) ocultos.add(q);
+    // también se aparta lo que quede entre la cámara y el músculo ya separado
+    if (nueva && !varios) { const a = ATRAS.test(nombres[0]) ? Math.PI - 0.32 * s : 0.32 * s, hacia = new THREE.Vector3(Math.sin(a), 0.07, Math.cos(a)).normalize(), ray = new THREE.Raycaster(), ve = new Map<Pieza, number>(); ray.far = 0.6; let n = 0; for (const p of el) { const P = p.malla.geometry.getAttribute("position"), o = this.alza.get(p)!; for (let k = 0; k < 24; k++) { const v = new THREE.Vector3().fromBufferAttribute(P, Math.floor(((k + 0.5) / 24) * P.count)).multiply(p.malla.scale).add(p.malla.userData.p0).add(o); n++; ray.set(v, hacia); const vistos = new Set(ray.intersectObjects(otras.map((x) => x.malla), false).map((h) => h.object)); for (const q of otras) if (vistos.has(q.malla)) ve.set(q, (ve.get(q) ?? 0) + 1); } } for (const [q, k] of ve) if (k / n > 0.14 && !tapas.includes(q)) tapas.push(q); }
+    if (nueva) { for (const [q, n] of cuenta) if (!tapas.includes(q) && n / rayos > (varios ? 0.1 : 0.16)) tapas.push(q); this.tapan.set(clave, tapas); } for (const q of tapas) ocultos.add(q);
   }
   /** Dibuja las terminaciones nerviosas del músculo desprendido. */
   private ramificar(nombre: string, lado: string) {
@@ -203,7 +208,7 @@ export class Visor {
   }
   /** Encuadra lo elegido dejando sitio a la derecha para los rótulos. */
   presentar(nombres: string[], lejos = 0) {
-    if (!this.mat || !nombres.length) return; this.salirDetalle(); const atras = ATRAS.test(nombres[0]), l = atras ? "r" : "l", s = l === "l" ? 1 : -1, caja = new THREE.Box3(); this.escena.updateMatrixWorld(true); for (const p of this.piezas) if (/[mc]/.test(p.tipo) && nombres.includes(p.nombre) && p.lado === l) caja.expandByObject(p.malla); if (caja.isEmpty()) return;
+    if (!this.mat || !nombres.length) return; this.destello = performance.now(); this.salirDetalle(); const atras = ATRAS.test(nombres[0]), l = atras ? "r" : "l", s = l === "l" ? 1 : -1, caja = new THREE.Box3(); this.escena.updateMatrixWorld(true); for (const p of this.piezas) if (/[mc]/.test(p.tipo) && nombres.includes(p.nombre) && p.lado === l) caja.expandByObject(p.malla); if (caja.isEmpty()) return;
     const c = caja.getCenter(new THREE.Vector3()), t = caja.getSize(new THREE.Vector3()), util = Math.max(0.4, 1 - (this.margen ? this.margen + ARRIBA : 0) / (this.el.clientHeight || 1)), d = Math.max(0.95, Math.max(t.y * 2.9, 0.9), lejos) / util, a = atras ? Math.PI - 0.32 * s : 0.32 * s, hw = d * Math.tan((14 * Math.PI) / 180) * this.cam.aspect;
     c.x *= 0.85; c.add(new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(hw * 0.2)); this.meta.mira.copy(c); this.meta.pos.set(c.x + Math.sin(a) * d, c.y + d * 0.07, c.z + Math.cos(a) * d); this.meta.va = true;
   }
