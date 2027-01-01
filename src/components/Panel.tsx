@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 export type Altura = "bajo" | "medio" | "alto";
 const ORDEN: Altura[] = ["bajo", "medio", "alto"], ASA = 20;
-/** Hoja flotante en el teléfono, tan alta como su contenido; columna lateral en pantallas anchas. Un elemento con `data-corte` marca hasta dónde se ve sin subirla. */
+/** Hoja flotante en el teléfono, tan alta como su contenido; columna lateral en pantallas anchas. Un elemento con `data-corte` marca hasta dónde se ve sin subirla; con valor "alto" puede ocupar más pantalla. */
 export default function Panel({ altura, onAltura, onAlto, pie, clave, children }: { altura: Altura; onAltura: (a: Altura) => void; onAlto: (px: number) => void; pie: ReactNode; clave: string; children: ReactNode }) {
-  const [arrastre, setArrastre] = useState<number | null>(null), [m, setM] = useState({ todo: 400, corte: 400, vh: innerHeight }), movido = useRef(false), ini = useRef<{ y: number; h: number } | null>(null), cuerpo = useRef<HTMLDivElement>(null), hoja = useRef<HTMLElement>(null);
-  const px = (a: Altura) => Math.round(Math.min(m.todo, a === "bajo" ? 130 : a === "medio" ? Math.min(m.corte, m.vh * 0.46) : m.vh - 170)), alto = arrastre ?? px(altura), visto = px(altura === "alto" ? "medio" : altura);
+  const [arrastre, setArrastre] = useState<number | null>(null), [m, setM] = useState({ todo: 400, corte: 400, tope: 0.46, vh: innerHeight }), movido = useRef(false), ini = useRef<{ y: number; h: number } | null>(null), cuerpo = useRef<HTMLDivElement>(null), hoja = useRef<HTMLElement>(null);
+  const px = (a: Altura) => Math.round(Math.min(m.todo, a === "bajo" ? 130 : a === "medio" ? Math.min(m.corte, m.vh * m.tope) : m.vh - 170)), alto = arrastre ?? px(altura), visto = px(altura === "alto" ? "medio" : altura);
   useLayoutEffect(() => {
-    const c = cuerpo.current!; c.parentElement!.scrollTop = 0; const medir = () => { const k = c.querySelector<HTMLElement>("[data-corte]"), t0 = c.getBoundingClientRect().top; setM((v) => { const n = { todo: c.offsetHeight + ASA, corte: (k ? k.getBoundingClientRect().top - t0 + 16 : c.offsetHeight) + ASA, vh: innerHeight }; return Math.abs(n.todo - v.todo) + Math.abs(n.corte - v.corte) + Math.abs(n.vh - v.vh) < 2 ? v : n; }); };
+    const c = cuerpo.current!; c.parentElement!.scrollTop = 0; const medir = () => { const k = c.querySelector<HTMLElement>("[data-corte]"), t0 = c.getBoundingClientRect().top; setM((v) => { const n = { todo: c.offsetHeight + ASA, corte: (k ? k.getBoundingClientRect().top - t0 + 16 : c.offsetHeight) + ASA, tope: k?.dataset.corte === "alto" ? 0.62 : 0.46, vh: innerHeight }; return Math.abs(n.todo - v.todo) + Math.abs(n.corte - v.corte) + Math.abs(n.vh - v.vh) + Math.abs(n.tope - v.tope) * 100 < 2 ? v : n; }); };
     medir(); const o = new ResizeObserver(medir); o.observe(c); addEventListener("resize", medir); return () => { o.disconnect(); removeEventListener("resize", medir); };
   }, [clave]);
   useEffect(() => { if (altura === "bajo") cuerpo.current!.parentElement!.scrollTop = 0; }, [altura]);

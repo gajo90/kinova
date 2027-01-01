@@ -102,7 +102,7 @@ export const nervio = (halo: boolean) => new THREE.ShaderMaterial({
   }`,
 });
 
-export const piel = () => conPostura(new THREE.MeshPhysicalMaterial({ color: "#B7C4D0", roughness: 0.72, sheen: 0.5, sheenColor: new THREE.Color("#C9DBEE"), sheenRoughness: 0.6, envMapIntensity: 0.5, side: THREE.DoubleSide }), { uC: { value: 0 } }, (f) => f, "piel");
+export const piel = () => conPostura(new THREE.MeshPhysicalMaterial({ color: "#D9BBA7", roughness: 0.66, sheen: 0.35, sheenColor: new THREE.Color("#F3D9C8"), sheenRoughness: 0.6, envMapIntensity: 0.5, side: THREE.DoubleSide }), { uC: { value: 0 } }, (f) => f, "piel");
 
 /** Territorio de sensibilidad: color sobre la piel con puntos que titilan como hormigueo. */
 export const territorio = () => new THREE.ShaderMaterial({
