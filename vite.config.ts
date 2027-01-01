@@ -4,7 +4,8 @@ import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 export default defineConfig({
   base: "./", define: { __VERSION__: JSON.stringify(process.env.KINOVA_VERSION ?? process.env.COMMIT_REF?.slice(0, 7) ?? "local") },
-  build: { chunkSizeWarningLimit: 1200 },
+  // Three.js y React cambian poco: van aparte para que cada actualización baje solo lo nuevo
+  build: { chunkSizeWarningLimit: 1200, rolldownOptions: { output: { codeSplitting: { groups: [{ name: "motor3d", test: /node_modules[\\/]three/ }, { name: "react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ }] } } } },
   plugins: [react(), tailwindcss(), VitePWA({
     registerType: "prompt", injectRegister: null, includeAssets: ["icono.svg", "apple-touch-icon.png"],
     // el modelo 3D se guarda al instalar para que la app funcione sin conexión

@@ -12,3 +12,6 @@ export const ajustar = (x: Partial<Ajustes>) => { a = { ...a, ...x }; try { loca
 export const useAjustes = () => useSyncExternalStore((f) => { oyen.add(f); return () => { oyen.delete(f); }; }, () => a);
 /** ¿Hay que evitar el movimiento? Por el teléfono o por el ajuste de la app. */
 export const calma = () => a.calma || mq.matches;
+
+/** mientras el dedo mueve el panel, el cuerpo deja de dibujarse y toda la potencia va al gesto */
+export const gestoPanel = { activo: false };

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Columna } from "./columna";
-import { calma } from "../ajustes";
+import { gestoPanel, calma } from "../ajustes";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { MUSCULOS } from "../data/estudio";
@@ -59,7 +59,7 @@ export class Visor {
     let quieto = calma();
     let sello = 0, antes = 0, lento = 0.016, cuenta = 0, turno = 0, movia = false, pintado = 0;
     this.r.setAnimationLoop((t) => {
-      if (this.quieta || !this.mat) { antes = t; return; }
+      if (this.quieta || !this.mat || gestoPanel.activo) { antes = t; return; }
       quieto = calma(); const dt = Math.min(0.25, (t - antes) / 1000); antes = t; const suave = (v: number) => (quieto ? 1 : 1 - Math.exp(-v * dt));
       if (this.ciclo && !this.parado) this.fase = (this.fase + (dt * this.ritmo) / 4.2) % 1;
       if (this.ciclo && this.fase !== this.faseVista) { this.faseVista = this.fase; const [id, a, b] = this.ciclo, f = this.fase, k = f < 0.35 ? f / 0.35 : f < 0.45 ? 1 : f < 0.92 ? 1 - (f - 0.45) / 0.47 : 0, s = k * k * (3 - 2 * k); this.mover(id, a + (b - a) * s * this.potencia.amplitud, s * this.potencia.vientre); }

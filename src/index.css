@@ -1,9 +1,18 @@
 @import "tailwindcss";
 @theme { --font-sans: "Figtree Variable", system-ui, sans-serif; --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
   --text-xs: calc(.75rem * var(--t, 1)); --text-sm: calc(.875rem * var(--t, 1)); --text-base: calc(1rem * var(--t, 1)); --text-lg: calc(1.125rem * var(--t, 1)); --text-xl: calc(1.25rem * var(--t, 1)); --text-2xl: calc(1.5rem * var(--t, 1)); }
-:root { --t: 1; }
+:root { --t: 1; --sale: cubic-bezier(.22,1,.36,1); }
 html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body { font-size: calc(1rem * var(--t)); background: #E6EDF2; color: #0B2A4A; margin: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+/* lo que se lee se puede copiar; los controles no */
+.hoja :is(p, li, h2, h3, dd) { user-select: text; -webkit-user-select: text; }
+.hoja :is(button, label, summary) * , .hoja :is(button, label, summary) { user-select: none; -webkit-user-select: none; }
+/* respuesta inmediata al tocar, sin esperar a levantar el dedo */
+button, a, summary, label, select { touch-action: manipulation; -webkit-touch-callout: none; }
+button:not([class*="active:"]):not(.touch-none):not(:disabled):active { opacity: .6; }
+/* zona táctil de 44 px o más aunque el dibujo sea menor */
+.toque, .pestana { position: relative; }
+.toque::before, .pestana::before { content: ""; position: absolute; inset: -4px -2px; }
 .select-text { user-select: text; -webkit-user-select: text; }
 :focus-visible { outline: 3px solid #0072B2; outline-offset: 2px; }
 .titulo { font-family: var(--font-display); font-weight: 700; font-size: calc(clamp(1.4rem, 6.1vw, 1.9rem) * (1 + (var(--t) - 1) * .6)); overflow-wrap: anywhere; line-height: 1.06; letter-spacing: -.015em; text-wrap: balance; }
@@ -33,7 +42,8 @@ body { font-size: calc(1rem * var(--t)); background: #E6EDF2; color: #0B2A4A; ma
 .hoja { mask-image: linear-gradient(#000 calc(100% - 22px), transparent); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 @keyframes aparece { from { opacity: 0; transform: translateY(6px); } }
 .aparece { animation: aparece .28s cubic-bezier(.22,1,.36,1); }
-@media (prefers-reduced-motion: reduce) { .aparece { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .aparece { animation-name: aclara; } }
+@keyframes aclara { from { opacity: 0; } }
 /* deslizadores */
 .pelar, .fino { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 44px; background: transparent; touch-action: none; }
 .pelar::-webkit-slider-runnable-track { height: 4px; border-radius: 9px; background: linear-gradient(90deg, #DDB99F, #C9483B 30%, #96282A 58%, #7A2328 78%, #CFC3AB); }
