@@ -2,7 +2,7 @@ import * as THREE from "three";
 import art from "../data/articulaciones.json";
 
 // Postura compartida por todos los materiales: abducción, flexión de hombro, codo y muñeca (radianes).
-export const comun = { uA: { value: new THREE.Vector4(0, 0, 0, 0) }, uT: { value: 0 }, uL: { value: new THREE.Vector2(0, 0) }, uBz: { value: new THREE.Vector4(0, 0, 0, 0) }, uCd: { value: new THREE.Vector4(0, 0, 0, 0) }, uTr: { value: new THREE.Vector4(0, 0, 0, 0) }, uRz: { value: new THREE.Vector4(0, 0, 0, 0) }, uZ: { value: 3 }, /** cuánto hueso se ve en la vista de raíces: 0 nada, 1 sólido */ uH: { value: 0.5 } };
+export const comun = { uA: { value: new THREE.Vector4(0, 0, 0, 0) }, uT: { value: 0 }, uL: { value: new THREE.Vector2(0, 0) }, uBz: { value: new THREE.Vector4(0, 0, 0, 0) }, uCd: { value: new THREE.Vector4(0, 0, 0, 0) }, uTr: { value: new THREE.Vector4(0, 0, 0, 0) }, uRz: { value: new THREE.Vector4(0, 0, 0, 0) }, /** dedos: cerrar, separar, dedo gordo */ uDd: { value: new THREE.Vector4(0, 0, 0, 0) }, /** franja de piel: altura, medio ancho, visible */ uBd: { value: new THREE.Vector3(0, 0.014, 0) }, uBc: { value: new THREE.Color("#E69F00") }, uZ: { value: 3 }, /** cuánto hueso se ve en la vista de raíces: 0 nada, 1 sólido */ uH: { value: 0.5 } };
 /** Lo que queda por detrás del punto enfocado se hunde en sombra al acercarse. */
 const HONDO = `uniform float uZ; float hondo(float z){ return mix(.16,1.,exp(-max(0.,z-uZ*1.06)*1.9/max(uZ,.08)*smoothstep(1.7,.5,uZ))); }`;
 /** Ruido suave en el espacio, para poros, manchas y vasos. */
@@ -12,14 +12,19 @@ const RUIDO = `float ph(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p
 const v3 = (a: number[]) => `vec3(${a.map((n) => n.toFixed(5)).join(",")})`;
 // uBz: rotación del brazo, subir y llevar atrás la escápula · uCd: cadera (flexión, separación, solo derecha), bajar el cuerpo · uTr: tronco, giro e inclinación del cuello, fondo
 export const POSTURA = `
-uniform vec4 uA; uniform vec2 uL; uniform vec4 uBz; uniform vec4 uCd; uniform vec4 uTr; uniform vec4 uRz; attribute vec4 _p; attribute vec4 _k; attribute float _h;
+uniform vec4 uA; uniform vec2 uL; uniform vec4 uBz; uniform vec4 uCd; uniform vec4 uTr; uniform vec4 uRz; uniform vec4 uDd; attribute vec4 _p; attribute vec4 _k; attribute float _h;
 vec3 gx(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z);}
 vec3 gy(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);}
 vec3 gz(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x-s*p.y,s*p.x+c*p.y,p.z);}
 vec3 ge(vec3 p,vec3 e,float a){float c=cos(a),s=sin(a);return p*c+cross(e,p)*s+e*dot(e,p)*(1.-c);}
 const vec3 jS=${v3(art.hombro)},jE=${v3(art.codo)},jW=${v3(art.muneca)},jC=${v3(art.escapula)},jK=${v3(art.rodilla)},jA=${v3(art.tobillo)},jH=vec3(-.09,.862,-.02),jT=vec3(0.,1.,-.04),jN=vec3(0.,1.46,-.035);
+// dobla lo que pasa de un nudillo como si se enrollara: f es hacia dónde apunta, n hacia dónde cierra
+vec3 enrolla(vec3 p,float d,float t,float h,vec3 f,vec3 n,float k){ if(t<=0.||k<.01) return p; float a=k*t,c=cos(a),s=sin(a); if(d<.5){ float u=dot(p,f),w=dot(p,n); return p+f*(u*c-w*s-u)+n*(u*s+w*c-w); } float R=1./k; return p-f*t-n*h+n*R+(f*s-n*c)*(R-h); }
+vec3 dedos(vec3 p,float d,vec3 r){ vec3 q=vec3(-abs(r.x),r.yz)-jW,f=vec3(0.,-.876,.482),n=vec3(0.,.482,.876); float t=max(0.,dot(q,f)-.086); p.x+=d*uDd.y*t*clamp(q.x+.0015,-.05,.05)*9.; return enrolla(p,d,t,dot(q,n),f,n,uDd.x*40.); }
+vec3 gordo(vec3 p,float d,vec3 r){ return enrolla(p,d,max(0.,r.z-.086),r.y-.012,vec3(0.,0.,1.),vec3(0.,1.,0.),uDd.z*19.*(.25+.75*smoothstep(-.103,-.094,-abs(r.x)))); }
 // mueve un punto (d=1) o una dirección (d=0); r es la posición en reposo
 vec3 poseG(vec3 p,float d,vec3 r){ float s=r.x<0.?1.:-1.; bool brazo=_p.x>0.||_p.w>0.; p.x*=s;
+ if(uDd.x+uDd.y>.001&&_p.z>0.&&brazo) p=dedos(p,d,r); if(uDd.z>.001&&!brazo&&r.y<.07) p=gordo(p,d,r);
  if(!brazo){ if(_p.y>0.||_h>0.){ float L=(uCd.z>.5&&uCd.z<1.5&&r.x>0.)?0.:1.; p=d*jA+gx(p-d*jA,uL.y*_p.z*L); p=d*jK+gx(p-d*jK,uL.x*_p.y*L); p=d*jH+gx(p-d*jH,-uCd.x*_h*L); if(uCd.z<1.5) p=d*jH+gz(p-d*jH,-uCd.y*_h*L); else if(r.x<0.){ vec3 e=gx(jK+gx(jA-jK,uL.x)-jH,-uCd.x); p=d*jH+ge(p-d*jH,normalize(e),uCd.y*_h); } } }
  else { p=d*jW+gx(p-d*jW,uA.w*_p.z); p=d*jE+gx(p-d*jE,-uA.z*_p.y); p=d*jS+ge(p-d*jS,normalize(jE-jS),uBz.x*_p.x); p=d*jS+gz(gx(p-d*jS,-uA.y*.667*_p.x),-uA.x*.667*_p.x); p=d*jC+gz(gx(p-d*jC,-uA.y*.333*_p.w*_p.x),-(uA.x+uA.y*.35)*.333*_p.w); p+=d*_p.w*vec3(uBz.z*.7,uBz.y,-uBz.z); }
  p.x*=s; float wn=smoothstep(1.415,1.52,r.y)*(1.-_p.w); p=d*jN+gz(gy(p-d*jN,uTr.y*wn),-uTr.z*wn); float wt=max(smoothstep(.98,1.34,r.y),brazo?_p.w:0.); p=d*jT+gx(p-d*jT,uTr.x*wt); p-=d*vec3(0.,uCd.w,uTr.w); return gz(gx(p,uRz.x),uRz.y)+d*vec3(0.,uRz.z,uRz.w); }
@@ -129,7 +134,7 @@ export const nervio = (halo: boolean) => new THREE.ShaderMaterial({
 export const piel = () => conPostura(new THREE.MeshPhysicalMaterial({ roughness: 0.56, sheen: 0.25, sheenColor: new THREE.Color("#FFB79A"), sheenRoughness: 0.5, clearcoat: 0.02, clearcoatRoughness: 0.08, envMapIntensity: 0.55, side: THREE.DoubleSide }), { uC: { value: 0 } }, (f) => f
   .replace("#include <map_pars_fragment>", `#include <map_pars_fragment>
     ${RUIDO}
-    float ce; float sRopa; float sOjo; float sLab; float sPelo;`)
+    uniform vec3 uBd; uniform vec3 uBc; float ce; float sRopa; float sOjo; float sLab; float sPelo;`)
   .replace("#include <map_fragment>", `ce=smoothstep(1.5,.35,vViewPosition.z); sRopa=step(abs(vP.x),.2)*smoothstep(.7352,.7360,vP.y)*smoothstep(.9562,.9554,vP.y); sOjo=smoothstep(.4,.6,vK.w); float ax=abs(vP.x); sLab=vP.y<1.58?vK.z:0.; float ceja=vP.y>=1.58?vK.z:0.;
     float m1=pn(vP*38.),m2=pn(vP*130.),m3=pn(vP*520.);
     vec3 col=mix(vec3(.41,.200,.125),vec3(.53,.288,.190),m1*.6+m2*.4); col*=.93+.14*m3;
@@ -142,6 +147,7 @@ export const piel = () => conPostura(new THREE.MeshPhysicalMaterial({ roughness:
     vec3 sombra=mix(vec3(.30,.105,.070),vec3(1.),smoothstep(.02,.92,vK.x)); 
     vec3 tela=mix(vec3(.030,.050,.085),vec3(.048,.076,.120),.5+.5*sin(vP.y*5200.)*sin((vP.x+vP.z)*5200.)*ce)*(.88+.24*m2); tela*=mix(.55,1.,smoothstep(0.,.006,min(abs(vP.y-.742),abs(vP.y-.936))+.0035)); col=mix(col,tela,sRopa); sombra=mix(sombra,vec3(mix(.35,1.,vK.x)),sRopa);
     if(sOjo>.01){ vec2 g=vec2(ax-.0298,vP.y-1.5925); float re=length(g),an=atan(g.y,g.x); vec3 iris=mix(vec3(.105,.045,.018),vec3(.235,.115,.045),smoothstep(.0020,.0052,re)*(.55+.9*pn(vec3(an*9.,re*300.,1.)))); iris*=smoothstep(.0068,.0057,re); vec3 ojo=mix(iris,vec3(.47,.415,.38)-.08*pn(vP*600.),smoothstep(.0061,.0068,re)); ojo=mix(vec3(.004),ojo,smoothstep(.0023,.0028,re)); ojo*=mix(.22,1.,smoothstep(.0075,.0005,g.y)); col=mix(col,ojo,sOjo); sombra=mix(sombra,vec3(mix(.5,1.,vK.x)),sOjo); }
+    if(uBd.z>.01){ float yb=vP.y-(.055*smoothstep(.07,-.09,vP.z)); float fr=smoothstep(uBd.y+.0025,uBd.y-.0005,abs(yb-uBd.x))*step(ax,.168+.02*step(1.3,vP.y))*uBd.z; col=mix(col,uBc*(.75+.5*m2),fr*.72); }
     diffuseColor.rgb=col*sombra;`)
   .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
     if(ce>.02){ float e=.00035,fr=980.; vec3 q=vP*fr; float a=pn(q)+.5*pn(vP*310.); vec3 gr=vec3(pn(q+vec3(e*fr,0,0))+.5*pn((vP+vec3(e,0,0))*310.)-a,pn(q+vec3(0,e*fr,0))+.5*pn((vP+vec3(0,e,0))*310.)-a,pn(q+vec3(0,0,e*fr))+.5*pn((vP+vec3(0,0,e))*310.)-a); normal=normalize(normal-mat3(viewMatrix)*gr*.42*ce*(1.-sOjo)*(1.+sLab*.5)); }`)

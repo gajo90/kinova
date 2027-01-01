@@ -1,5 +1,5 @@
 // Todo lo que una profesional debe revisar antes de usar la app con pacientes.
-import { MUSCULOS } from "./estudio"; import { NERVIO, RAIZ } from "./clinica"; import { LESIONES } from "./lesiones"; import { MOVIMIENTOS } from "./movimientos"; import { EJERCICIOS } from "./ejercicios"; import { respaldoDe } from "./fuentes"; import { REVISADAS } from "./revisadas";
+import { MUSCULOS } from "./estudio"; import { NERVIO, RAIZ } from "./clinica"; import { LESIONES } from "./lesiones"; import { MOVIMIENTOS } from "./movimientos"; import { EJERCICIOS } from "./ejercicios"; import { respaldoDe } from "./fuentes"; import { REVISADAS } from "./revisadas"; import { GESTO, PUNTOS } from "./raices";
 export type Ficha = { id: string; grupo: string; titulo: string; datos: [string, string][]; musculos: string[] };
 export type Marca = { e: "bien" | "corregir"; nota?: string; h: string; f: string; /** quién revisó */ por?: string };
 const KEY = "kinova-revision", peso = (n: string) => Object.values(respaldoDe(`m:${n}`).notas).filter((x) => !x.startsWith("La tabla no da raíces")).length;
@@ -8,6 +8,8 @@ export const FICHAS: Ficha[] = [
   ...EJERCICIOS.map((e) => ({ id: `e:${e.id}`, grupo: "Ejercicios", titulo: e.nombre, musculos: e.musculos, datos: [["Tipo", e.tipo], ["Músculos", e.musculos.join(", ")], ["Pasos", e.pasos.join(" ")]] as [string, string][] })),
   ...Object.entries(LESIONES).flatMap(([n, ls]) => ls.map((l) => ({ id: `l:${l.id}`, grupo: "Lesiones", titulo: `${n}: ${l.nombre.toLowerCase()}`, musculos: l.pierde, datos: [["Lugar", l.lugar], ["Se afecta", l.perdida], ["Músculos", l.pierde.join(", ") || "Ninguno"], ["Pista", l.pista]] as [string, string][] }))),
   ...[...RAIZ, ...NERVIO].map((z) => ({ id: `z:${z.id}`, grupo: "Nervios y raíces", titulo: `${z.tipo} ${z.id}`, musculos: [], datos: [["Movimientos", z.movimientos], ["Sensibilidad", z.sensibilidad], ["Reflejo", z.reflejo], ["Causas", z.causas], ["Lo que se le dice al paciente", `Puede notar ${z.notar}.${z.sensPaciente ? ` Hormigueo en ${z.sensPaciente}.` : ""}`]] as [string, string][] })),
+  ...PUNTOS.map((p) => ({ id: `p:${p.id}`, grupo: "Nervios y raíces", titulo: `Raíz ${p.id}`, musculos: [], datos: [["Se siente en", p.siente], ["Mueve", p.hace]] as [string, string][] })),
+  ...Object.entries(GESTO).map(([r, g]) => ({ id: `g:${r}`, grupo: "Movimientos", titulo: `Gesto de la raíz ${r}`, musculos: [], datos: [["Lo que se enseña", g.texto]] as [string, string][] })),
   ...[...MUSCULOS].sort((a, b) => peso(b.nombre) - peso(a.nombre)).map((m) => ({ id: `m:${m.nombre}`, grupo: "Músculos", titulo: m.nombre, musculos: [m.nombre], datos: [["Nervio", m.nervio], ["Raíces", m.raices], ["Función", m.funcion], ["Origen", m.origen], ["Inserción", m.insercion]] as [string, string][] })),
   ...MOVIMIENTOS.map((m) => ({ id: `v:${m.id}`, grupo: "Movimientos", titulo: m.nombre, musculos: [...m.musculos] as string[], datos: [["Lo mueven", m.musculos.join(", ")]] as [string, string][] })),
 ];
