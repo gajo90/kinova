@@ -39,7 +39,7 @@ export class Visor {
 
   constructor(private el: HTMLElement, private alTocar: (t: Toque) => void, avance: (p: number) => void, listo: () => void, fallo: (m: string) => void) {
     this.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-    this.r.setPixelRatio(this.rQuieto); this.r.debug.checkShaderErrors = !!import.meta.env.DEV; this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.1;
+    this.r.setPixelRatio(this.rQuieto); this.r.debug.checkShaderErrors = !!import.meta.env.DEV || location.hash === "#prueba"; this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.1;
     el.appendChild(this.r.domElement); this.trazos.setAttribute("class", "rotulos-trazo"); this.capaTexto.className = "rotulos"; this.trazos.setAttribute("aria-hidden", "true"); el.append(this.trazos, this.capaTexto);
     const pm = new THREE.PMREMGenerator(this.r); this.escena.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.escena.environmentIntensity = 0.55;
     const luz = (c: number, i: number, x: number, y: number, z: number) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); this.cam.add(l); return l; };
