@@ -2,13 +2,13 @@ import * as THREE from "three";
 import art from "../data/articulaciones.json";
 
 // Postura compartida por todos los materiales: abducción, flexión de hombro, codo y muñeca (radianes).
-export const comun = { uA: { value: new THREE.Vector4(0, 0, 0, 0) }, uT: { value: 0 }, uL: { value: new THREE.Vector2(0, 0) }, uBz: { value: new THREE.Vector4(0, 0, 0, 0) }, uCd: { value: new THREE.Vector4(0, 0, 0, 0) }, uTr: { value: new THREE.Vector4(0, 0, 0, 0) }, uZ: { value: 3 } };
+export const comun = { uA: { value: new THREE.Vector4(0, 0, 0, 0) }, uT: { value: 0 }, uL: { value: new THREE.Vector2(0, 0) }, uBz: { value: new THREE.Vector4(0, 0, 0, 0) }, uCd: { value: new THREE.Vector4(0, 0, 0, 0) }, uTr: { value: new THREE.Vector4(0, 0, 0, 0) }, uRz: { value: new THREE.Vector4(0, 0, 0, 0) }, uZ: { value: 3 } };
 /** Lo que queda por detrás del punto enfocado se hunde en sombra al acercarse. */
 const HONDO = `uniform float uZ; float hondo(float z){ return mix(.16,1.,exp(-max(0.,z-uZ*1.06)*1.9/max(uZ,.08)*smoothstep(1.7,.5,uZ))); }`;
 const v3 = (a: number[]) => `vec3(${a.map((n) => n.toFixed(5)).join(",")})`;
 // uBz: rotación del brazo, subir y llevar atrás la escápula · uCd: cadera (flexión, separación, solo derecha), bajar el cuerpo · uTr: tronco, giro e inclinación del cuello, fondo
 export const POSTURA = `
-uniform vec4 uA; uniform vec2 uL; uniform vec4 uBz; uniform vec4 uCd; uniform vec4 uTr; attribute vec4 _p; attribute vec4 _k; attribute float _h;
+uniform vec4 uA; uniform vec2 uL; uniform vec4 uBz; uniform vec4 uCd; uniform vec4 uTr; uniform vec4 uRz; attribute vec4 _p; attribute vec4 _k; attribute float _h;
 vec3 gx(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z);}
 vec3 gy(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);}
 vec3 gz(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(c*p.x-s*p.y,s*p.x+c*p.y,p.z);}
@@ -16,9 +16,9 @@ vec3 ge(vec3 p,vec3 e,float a){float c=cos(a),s=sin(a);return p*c+cross(e,p)*s+e
 const vec3 jS=${v3(art.hombro)},jE=${v3(art.codo)},jW=${v3(art.muneca)},jC=${v3(art.escapula)},jK=${v3(art.rodilla)},jA=${v3(art.tobillo)},jH=vec3(-.09,.862,-.02),jT=vec3(0.,1.,-.04),jN=vec3(0.,1.46,-.035);
 // mueve un punto (d=1) o una dirección (d=0); r es la posición en reposo
 vec3 poseG(vec3 p,float d,vec3 r){ float s=r.x<0.?1.:-1.; bool brazo=_p.x>0.||_p.w>0.; p.x*=s;
- if(!brazo){ if(_p.y>0.||_h>0.){ float L=(uCd.z>.5&&r.x>0.)?0.:1.; p=d*jA+gx(p-d*jA,uL.y*_p.z*L); p=d*jK+gx(p-d*jK,uL.x*_p.y*L); p=d*jH+gz(gx(p-d*jH,-uCd.x*_h*L),-uCd.y*_h*L); } }
+ if(!brazo){ if(_p.y>0.||_h>0.){ float L=(uCd.z>.5&&uCd.z<1.5&&r.x>0.)?0.:1.; p=d*jA+gx(p-d*jA,uL.y*_p.z*L); p=d*jK+gx(p-d*jK,uL.x*_p.y*L); p=d*jH+gx(p-d*jH,-uCd.x*_h*L); if(uCd.z<1.5) p=d*jH+gz(p-d*jH,-uCd.y*_h*L); else if(r.x<0.){ vec3 e=gx(jK+gx(jA-jK,uL.x)-jH,-uCd.x); p=d*jH+ge(p-d*jH,normalize(e),uCd.y*_h); } } }
  else { p=d*jW+gx(p-d*jW,uA.w*_p.z); p=d*jE+gx(p-d*jE,-uA.z*_p.y); p=d*jS+ge(p-d*jS,normalize(jE-jS),uBz.x*_p.x); p=d*jS+gz(gx(p-d*jS,-uA.y*.667*_p.x),-uA.x*.667*_p.x); p=d*jC+gz(gx(p-d*jC,-uA.y*.333*_p.w*_p.x),-(uA.x+uA.y*.35)*.333*_p.w); p+=d*_p.w*vec3(uBz.z*.7,uBz.y,-uBz.z); }
- p.x*=s; float wn=smoothstep(1.415,1.52,r.y)*(1.-_p.w); p=d*jN+gz(gy(p-d*jN,uTr.y*wn),-uTr.z*wn); float wt=max(smoothstep(.98,1.34,r.y),brazo?_p.w:0.); p=d*jT+gx(p-d*jT,uTr.x*wt); return p-d*vec3(0.,uCd.w,uTr.w); }
+ p.x*=s; float wn=smoothstep(1.415,1.52,r.y)*(1.-_p.w); p=d*jN+gz(gy(p-d*jN,uTr.y*wn),-uTr.z*wn); float wt=max(smoothstep(.98,1.34,r.y),brazo?_p.w:0.); p=d*jT+gx(p-d*jT,uTr.x*wt); p-=d*vec3(0.,uCd.w,uTr.w); return gz(gx(p,uRz.x),uRz.y)+d*vec3(0.,uRz.z,uRz.w); }
 vec3 poseP(vec3 p){ return poseG(p,1.,p); }
 vec3 poseN(vec3 n,vec3 r){ return poseG(n,0.,r); }`;
 
