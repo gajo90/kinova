@@ -2,7 +2,7 @@ import * as THREE from "three";
 import art from "../data/articulaciones.json";
 
 // Postura compartida por todos los materiales: abducción, flexión de hombro, codo y muñeca (radianes).
-export const comun = { uA: { value: new THREE.Vector4(0, 0, 0, 0) }, uT: { value: 0 }, uL: { value: new THREE.Vector2(0, 0) }, uBz: { value: new THREE.Vector4(0, 0, 0, 0) }, uCd: { value: new THREE.Vector4(0, 0, 0, 0) }, uTr: { value: new THREE.Vector4(0, 0, 0, 0) }, uRz: { value: new THREE.Vector4(0, 0, 0, 0) }, uZ: { value: 3 } };
+export const comun = { uA: { value: new THREE.Vector4(0, 0, 0, 0) }, uT: { value: 0 }, uL: { value: new THREE.Vector2(0, 0) }, uBz: { value: new THREE.Vector4(0, 0, 0, 0) }, uCd: { value: new THREE.Vector4(0, 0, 0, 0) }, uTr: { value: new THREE.Vector4(0, 0, 0, 0) }, uRz: { value: new THREE.Vector4(0, 0, 0, 0) }, uZ: { value: 3 }, /** cuánto hueso se ve en la vista de raíces: 0 nada, 1 sólido */ uH: { value: 0.5 } };
 /** Lo que queda por detrás del punto enfocado se hunde en sombra al acercarse. */
 const HONDO = `uniform float uZ; float hondo(float z){ return mix(.16,1.,exp(-max(0.,z-uZ*1.06)*1.9/max(uZ,.08)*smoothstep(1.7,.5,uZ))); }`;
 const v3 = (a: number[]) => `vec3(${a.map((n) => n.toFixed(5)).join(",")})`;
@@ -77,6 +77,13 @@ export const hueso = () => conPostura(new THREE.MeshPhysicalMaterial({ roughness
   .replace("#include <map_fragment>", `float q=fract(sin(dot(floor(vP*900.),vec3(12.9,78.2,37.7)))*43758.5); vec3 col=mix(vec3(.76,.68,.54),vec3(.90,.85,.74),vK.w*.4+.45)*(.95+.05*q);
     diffuseColor.rgb=col*mix(vec3(.24,.17,.13),vec3(1.),pow(vec3(vK.x),vec3(.9,1.,1.12)));`)
   .replace("#include <opaque_fragment>", "outgoingLight*=hondo(vViewPosition.z);\n#include <opaque_fragment>"), "hue");
+
+/** Hueso o disco traslúcido: sólido en los bordes y claro de frente, para ver la médula por dentro. */
+export const vidrioOseo = (disco: boolean) => conPostura(new THREE.MeshPhysicalMaterial({ roughness: disco ? 0.35 : 0.5, clearcoat: disco ? 0.5 : 0.25, clearcoatRoughness: 0.4, envMapIntensity: 0.8, transparent: true, depthWrite: false }), { uC: { value: 0 } }, (f) => f
+  .replace("#include <map_fragment>", `vec3 col=${disco ? "vec3(.36,.54,.64)" : "vec3(.74,.64,.48)"}; diffuseColor.rgb=col*mix(vec3(.26,.18,.14),vec3(1.),smoothstep(.1,1.,vK.x));`)
+  .replace("#include <map_pars_fragment>", "#include <map_pars_fragment>\nuniform float uH;").replace("#include <opaque_fragment>", `float bo=1.-abs(dot(normalize(normal),normalize(vViewPosition))); diffuseColor.a=mix(${disco ? ".55,.95" : ".52,1."},smoothstep(.05,.66,bo)); diffuseColor.a=mix(1.,diffuseColor.a,smoothstep(.25,.75,vK.x)); diffuseColor.a=mix(diffuseColor.a,1.,max(0.,uH*2.-1.))*min(1.,uH*2.); outgoingLight*=1.-.34*smoothstep(.3,.95,bo); outgoingLight*=hondo(vViewPosition.z);
+#include <opaque_fragment>`), disco ? "vdis" : "vhue");
+export const tapaOsea = () => { const m = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }); m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, comun); sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\n${POSTURA}`).replace("#include <project_vertex>", "vec4 wp=modelMatrix*vec4(transformed,1.); wp.xyz=poseP(wp.xyz); vec4 mvPosition=viewMatrix*wp; gl_Position=projectionMatrix*mvPosition;"); }; return m; };
 
 /** Profundidad para las sombras, con la misma postura. */
 export const sombra = () => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, comun); sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>\n${POSTURA}`).replace("#include <project_vertex>", "vec4 wp=modelMatrix*vec4(transformed,1.); wp.xyz=poseP(wp.xyz); vec4 mvPosition=viewMatrix*wp; gl_Position=projectionMatrix*mvPosition;"); }; return m; };

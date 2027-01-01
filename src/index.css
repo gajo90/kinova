@@ -45,3 +45,9 @@ body { background: #E6EDF2; color: #0B2A4A; margin: 0; -webkit-tap-highlight-col
 .avance::-webkit-progress-bar { background: #E4EBF1; }
 .avance::-webkit-progress-value { background: #007A59; }
 .avance::-moz-progress-bar { background: #007A59; }
+
+/* etiquetas de raíces en la vista de cerca */
+.rotulos .raiz { width: 52px; height: 38px; display: grid; place-items: center; border-radius: 999px; background: #F9FBFD; box-shadow: inset 0 0 0 2px var(--c), 0 2px 8px rgb(11 42 74 / .14); transition: background-color .2s; }
+.rotulos .raiz strong { text-shadow: none; font-size: 15px; }
+.rotulos .raiz.si { background: #0B2A4A; }
+.rotulos .raiz.si strong { color: #fff; }
