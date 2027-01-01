@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kinova</string>
+    <string name="title_activity_main">Kinova</string>
+    <string name="package_name">app.kinova.atlas</string>
+    <string name="custom_url_scheme">app.kinova.atlas</string>
+</resources>

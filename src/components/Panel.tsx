@@ -1,0 +1,27 @@
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+export type Altura = "bajo" | "medio" | "alto";
+const ORDEN: Altura[] = ["bajo", "medio", "alto"], ASA = 20, ABAJO = 82;
+/** Hoja flotante en el teléfono, tan alta como su contenido; columna lateral en pantallas anchas. Un elemento con `data-corte` marca hasta dónde se ve sin subirla. */
+export default function Panel({ altura, onAltura, onAlto, pie, clave, children }: { altura: Altura; onAltura: (a: Altura) => void; onAlto: (px: number) => void; pie: ReactNode; clave: string; children: ReactNode }) {
+  const [arrastre, setArrastre] = useState<number | null>(null), [m, setM] = useState({ todo: 400, corte: 400, vh: innerHeight }), movido = useRef(false), ini = useRef<{ y: number; h: number } | null>(null), cuerpo = useRef<HTMLDivElement>(null);
+  const px = (a: Altura) => Math.round(Math.min(m.todo, a === "bajo" ? 136 : a === "medio" ? Math.min(m.corte, m.vh * 0.46) : m.vh - 170)), alto = arrastre ?? px(altura), visto = px(altura === "alto" ? "medio" : altura);
+  useLayoutEffect(() => {
+    const c = cuerpo.current!; c.parentElement!.scrollTop = 0; const medir = () => { const k = c.querySelector<HTMLElement>("[data-corte]"), t0 = c.getBoundingClientRect().top; setM((v) => { const n = { todo: c.offsetHeight + ASA, corte: (k ? k.getBoundingClientRect().top - t0 + 16 : c.offsetHeight) + ASA, vh: innerHeight }; return Math.abs(n.todo - v.todo) + Math.abs(n.corte - v.corte) + Math.abs(n.vh - v.vh) < 2 ? v : n; }); };
+    medir(); const o = new ResizeObserver(medir); o.observe(c); addEventListener("resize", medir); return () => { o.disconnect(); removeEventListener("resize", medir); };
+  }, [clave]);
+  useEffect(() => { if (altura === "bajo") cuerpo.current!.parentElement!.scrollTop = 0; }, [altura]);
+  useEffect(() => { onAlto(matchMedia("(min-width: 768px)").matches ? 0 : visto + ABAJO); }, [visto, onAlto, m.vh]);
+  const fin = () => { if (!ini.current) return; ini.current = null; if (arrastre !== null) onAltura(ORDEN.reduce((a, b) => (Math.abs(px(b) - arrastre) < Math.abs(px(a) - arrastre) ? b : a))); setArrastre(null); };
+  return (<>
+    <aside style={{ "--alto": `${alto}px` } as React.CSSProperties} className={`vidrio absolute inset-x-2 bottom-[calc(74px+env(safe-area-inset-bottom))] z-10 flex h-(--alto) flex-col overflow-hidden rounded-[28px] md:static md:h-full md:w-[27rem] md:shrink-0 md:rounded-none md:pt-20 ${arrastre === null ? "transition-[height] duration-[420ms] ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none" : ""}`}>
+      <button aria-label={altura === "alto" ? "Bajar panel" : "Subir panel"} className="flex h-5 shrink-0 touch-none items-center justify-center md:hidden"
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); movido.current = false; ini.current = { y: e.clientY, h: alto }; }}
+        onPointerMove={(e) => { const i = ini.current; if (i && (movido.current || Math.abs(e.clientY - i.y) > 6)) movido.current = true, setArrastre(Math.min(px("alto"), Math.max(90, i.h + i.y - e.clientY))); }}
+        onPointerUp={fin} onPointerCancel={fin} onClick={() => { if (!movido.current) onAltura(altura === "alto" ? "medio" : altura === "medio" && px("medio") < px("alto") - 4 ? "alto" : altura === "medio" ? "bajo" : "medio"); }}>
+        <span className="h-1 w-9 rounded-full bg-[#0B2A4A]/20" />
+      </button>
+      <div className="hoja min-h-0 flex-1 overflow-y-auto overscroll-contain"><div key={clave} ref={cuerpo} className="aparece flow-root px-4 pb-4">{children}</div></div>
+    </aside>
+    {pie}
+  </>);
+}

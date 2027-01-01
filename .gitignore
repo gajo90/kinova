@@ -1,0 +1,11 @@
+node_modules
+dist
+modelo/node_modules
+*.apk
+*.aab
+*.keystore
+*.jks
+.DS_Store
+.netlify
+android/app/src/main/assets/public
+ios/App/App/public

@@ -1,0 +1,46 @@
+@import "tailwindcss";
+@theme { --font-sans: "Figtree Variable", system-ui, sans-serif; --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif; }
+html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { background: #E6EDF2; color: #0B2A4A; margin: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.select-text { user-select: text; -webkit-user-select: text; }
+:focus-visible { outline: 3px solid #0072B2; outline-offset: 2px; }
+.titulo { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.4rem, 6.1vw, 1.9rem); line-height: 1.06; letter-spacing: -.015em; text-wrap: balance; }
+.rotulos, .rotulos-trazo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+.rotulos > div { position: absolute; left: 0; top: 0; line-height: 1.25; }
+.rotulos strong { display: block; font-size: 15px; font-weight: 700; }
+.rotulos strong, .rotulos span { text-shadow: 0 0 3px #F0F5F8, 0 0 6px #F0F5F8, 0 0 10px #F0F5F8; }
+.rotulos span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 12.5px; color: #34495F; }
+.rotulos, .rotulos-trazo { transition: opacity .18s; }
+.rotulos .toca { pointer-events: auto; cursor: pointer; }
+.rotulos .toca::before { content: ""; position: absolute; inset: -6px -8px; }
+.rotulos.atlas strong { font-size: 13px; line-height: 1.15; }
+.rotulos-trazo path { fill: none; stroke: #0B2A4A; stroke-width: 1.4; }
+.rotulos-trazo circle { fill: #fff; stroke: #0B2A4A; stroke-width: 2; }
+@media (min-width: 768px) { .rotulos strong { font-size: 17px; } .rotulos strong, .rotulos span { text-shadow: 0 0 3px #F0F5F8, 0 0 6px #F0F5F8, 0 0 10px #F0F5F8; }
+.rotulos span { font-size: 14px; } }
+
+.rotulos.noche strong { color: #fff; }
+.rotulos.noche span { color: #C9D6F2; }
+.rotulos.noche strong, .rotulos.noche span { text-shadow: 0 0 3px #050A1A, 0 0 7px #050A1A, 0 0 12px #050A1A; }
+.rotulos-trazo.noche path { stroke: #AFC2EE; stroke-width: 1.2; }
+.rotulos-trazo.noche circle { fill: #050A1A; stroke: #fff; }
+
+/* superficies flotantes */
+.vidrio { background: rgb(249 251 253 / .95); box-shadow: 0 0 0 .5px rgb(11 42 74 / .1), 0 4px 18px rgb(11 42 74 / .1); }
+.hoja { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+@keyframes aparece { from { opacity: 0; transform: translateY(6px); } }
+.aparece { animation: aparece .28s cubic-bezier(.22,1,.36,1); }
+@media (prefers-reduced-motion: reduce) { .aparece { animation: none; } }
+/* deslizadores */
+.pelar, .fino { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 44px; background: transparent; touch-action: none; }
+.pelar::-webkit-slider-runnable-track { height: 4px; border-radius: 9px; background: linear-gradient(90deg, #DDB99F, #C9483B 30%, #96282A 58%, #7A2328 78%, #CFC3AB); }
+.pelar::-moz-range-track { height: 4px; border-radius: 9px; background: linear-gradient(90deg, #DDB99F, #C9483B 30%, #96282A 58%, #7A2328 78%, #CFC3AB); }
+.fino::-webkit-slider-runnable-track { height: 4px; border-radius: 9px; background: rgb(11 42 74 / .14); }
+.fino::-moz-range-track { height: 4px; border-radius: 9px; background: rgb(11 42 74 / .14); }
+.fino::-moz-range-progress { height: 4px; border-radius: 9px; background: #0072B2; }
+.pelar::-webkit-slider-thumb, .fino::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -11px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgb(11 42 74 / .18), 0 2px 8px rgb(11 42 74 / .28); }
+.pelar::-moz-range-thumb, .fino::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgb(11 42 74 / .18), 0 2px 8px rgb(11 42 74 / .28); }
+.avance { appearance: none; border: 0; border-radius: 9px; overflow: hidden; background: #E4EBF1; }
+.avance::-webkit-progress-bar { background: #E4EBF1; }
+.avance::-webkit-progress-value { background: #007A59; }
+.avance::-moz-progress-bar { background: #007A59; }
