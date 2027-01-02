@@ -1,3 +1,4 @@
+import { ERROR } from "./data/errores";
 import { Fondo, Segmentos, useSalida } from "./components/movimiento";
 import type { Acto } from "./escena/cine";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -155,7 +156,7 @@ export default function App() {
   const tapar = useCallback((px: number) => { visor.current?.tapar(px + 54); setAlto(px); if (primera.current) { primera.current = false; visor.current?.vista("cuerpo", 0.3); } }, []);
   const pregunta = useCallback((m: string, ok: boolean) => { setPreg({ m, ok }); const f = MUSCULOS.find((x) => x.nombre === m); if (f && !ok) requestAnimationFrame(() => visor.current?.presentar([m])); }, []);
   const miraRef = useRef<Vista>("cuerpo");
-  const verEjercicio = useCallback((m: string[], anim?: [string, number, number], mira?: [string, number]) => { setEjer(m); setAnim(anim); visor.current?.repetir(anim); requestAnimationFrame(() => { const w = (mira as [Vista, number] | undefined) ?? (anim && MIRA[anim[0]]); miraRef.current = w?.[0] ?? "cuerpo"; if (w) visor.current?.vista(w[0], w[1], "r"); else if (m.length) visor.current?.presentar(m); else visor.current?.vista("cuerpo", 0.3); }); }, []);
+  const verEjercicio = useCallback((m: string[], anim?: [string, number, number], mira?: [string, number]) => { setEjer(m); setAnim(anim); visor.current?.repetir(anim); requestAnimationFrame(() => { const w = (mira as [Vista, number] | undefined) ?? (anim && (anim[0].startsWith("ej:") ? [ERROR[anim[0].slice(3)].vista, ERROR[anim[0].slice(3)].giro] as [Vista, number] : MIRA[anim[0]])); miraRef.current = w?.[0] ?? "cuerpo"; if (w) visor.current?.vista(w[0], w[1], "r"); else if (m.length) visor.current?.presentar(m); else visor.current?.vista("cuerpo", 0.3); }); }, []);
   const mostrarTocado = useCallback((m: string) => { setPreg({ m, ok: !!m }); if (m) requestAnimationFrame(() => visor.current?.presentar([m])); else { setAtrasV(false); setPlano(1); visor.current?.vista("cuerpo", 0.3); } }, []);
   const pista = (m: string) => { const k = visor.current!.planoDe(m), g = REGIONES.flatMap((r) => GRUPOS[r].filter(([, re]) => MUSCULOS.find((x) => x.nombre === m)?.region === r && re.test(m)))[0], at = ATRAS.test(m); setPlano(k); visor.current!.vista(g[2], at ? Math.PI : 0.3, "r"); return `Zona: ${g[0].toLowerCase()}. ${at ? "Búscalo por detrás" : "Búscalo por delante"}${k > 1 ? `, en el plano ${PLANOS[k].toLowerCase()}` : ""}.`; };
   const preguntaEx = useCallback((m: string, toca: boolean) => { setExToca(toca); setPreg({ m, ok: false }); setAtrasV(false); if (m) requestAnimationFrame(() => visor.current?.presentar([m])); else { setPlano(1); visor.current?.vista("cuerpo", 0.3); } }, []);

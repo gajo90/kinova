@@ -1,0 +1,48 @@
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { APOYO, ASIENTO, BRAZOS, PARED, SUELO } from "./apoyos";
+import { donde, type Nums } from "./esqueleto";
+import { comun } from "./materiales";
+type Tipo = "marco" | "tela" | "madera" | "banda" | "muro" | "toalla";
+const COLOR: Record<Tipo, [string, number]> = { marco: ["#8296A8", 0.45], tela: ["#7FA9C6", 0.85], madera: ["#CDB594", 0.7], banda: ["#1E8C78", 0.6], muro: ["#DCE5EB", 0.95], toalla: ["#C9A66B", 0.95] };
+type Poner = (t: Tipo, tam: [number, number, number], en: [number, number, number], r?: number) => THREE.Mesh;
+/** Silla vista desde el cuerpo: `s` altura del asiento, `p` del suelo, `z` el centro. */
+const silla = (c: Poner, s: number, p: number, x: number, z: number, o: { respaldo?: number; brazos?: number } = {}) => {
+  c("tela", [0.4, 0.045, 0.4], [x, s - 0.0225, z], 0.018); for (const i of [-1, 1]) for (const j of [-1, 1]) c("marco", [0.026, s - p - 0.045, 0.026], [x + i * 0.175, (s - 0.045 + p) / 2, z + j * 0.175], 0.008);
+  if (o.respaldo) { const h = o.respaldo - s + 0.02; for (const i of [-1, 1]) c("marco", [0.026, h, 0.022], [x + i * 0.18, s - 0.02 + h / 2, z - 0.2], 0.008); c("tela", [0.38, 0.11, 0.022], [x, o.respaldo - 0.055, z - 0.2], 0.01); }
+  if (o.brazos) for (const i of [-1, 1]) { const y = o.brazos, X = x + i * BRAZOS[0]; c("madera", [0.055, 0.025, 0.36], [X, y - 0.0125, z + 0.02], 0.011); for (const k of [-0.13, 0.17]) c("marco", [0.022, y - 0.025 - p, 0.022], [X, (y - 0.025 + p) / 2, z + 0.02 + k], 0.007); }
+};
+const mesa = (c: Poner, y: number, p: number, x0: number, x1: number, z0: number, z1: number) => { c("madera", [x1 - x0, 0.028, z1 - z0], [(x0 + x1) / 2, y - 0.014, (z0 + z1) / 2], 0.01); for (const x of [x0 + 0.03, x1 - 0.03]) for (const z of [z0 + 0.03, z1 - 0.03]) c("marco", [0.028, y - 0.028 - p, 0.028], [x, (y - 0.028 + p) / 2, z], 0.008); };
+const colchoneta = (c: Poner, y: number, z: number, largo = 1.95, ancho = 0.66) => c("tela", [ancho, 0.035, largo], [0, y - 0.0175, z], 0.014);
+const banco = (c: Poner) => silla(c, ASIENTO, SUELO, 0, 0.03), sillaDeApoyo = (c: Poner) => silla(c, 0.45, 0, APOYO[0] + 0.06, APOYO[2] + 0.2, { respaldo: APOYO[1] - 0.012 }), muro = (c: Poner) => c("muro", [1.15, 2.05, 0.04], [0.2, 1.025, PARED[2] + 0.02], 0.006);
+/** Solo lo que nombran los pasos de cada ejercicio. Una pesa o una banda que la ficha no pide sería indicar algo que nadie indicó. */
+const ARMAR: Record<string, (c: Poner) => void> = {
+  pendulo: (c) => mesa(c, 0.775, 0, 0.06, 0.66, 0.3, 0.75), escapula: banco, encoger: banco, girocuello: banco, inclcuello: banco, curl: banco, dorsi: banco,
+  rodext: (c) => silla(c, ASIENTO, SUELO, 0, 0.03, { respaldo: ASIENTO + 0.42 }), codoext: (c) => silla(c, ASIENTO, SUELO, 0, 0.03, { respaldo: ASIENTO + 0.42, brazos: BRAZOS[1] - 0.005 }),
+  munext: (c) => { banco(c); mesa(c, 1.062, SUELO, -0.62, -0.15, -0.12, 0.17); }, abrir: (c) => { banco(c); mesa(c, 1.062, SUELO, -0.62, 0.3, 0.13, 0.62); },
+  silla: (c) => silla(c, 0.415, 0, 0, -0.36, { respaldo: 0.84 }), marcha: sillaDeApoyo, lateral: sillaDeApoyo, atras: sillaDeApoyo, isquios: sillaDeApoyo, puntas: sillaDeApoyo, pared: muro, pantor: muro, rotext: () => {},
+  abdomen: (c) => colchoneta(c, 0.28, 0), puente: (c) => colchoneta(c, 0.28, 0), cuadset: (c) => { colchoneta(c, 0.28, 0); }, almeja: (c) => c("tela", [2.05, 0.035, 0.7], [0.95, 0.105, 0.05], 0.014),
+};
+export class Objetos {
+  private id = ""; private grupo = new THREE.Group(); private mats = new Map<Tipo, THREE.MeshStandardMaterial>(); private banda?: THREE.Mesh; private v = 0; private sigue?: string;
+  constructor(escena: THREE.Scene) { this.grupo.visible = false; escena.add(this.grupo); }
+  /** el ejercicio que se muestra, o nada */
+  poner(id?: string) { this.sigue = id && ARMAR[id] ? id : ""; }
+  private mat(t: Tipo) { let m = this.mats.get(t); if (!m) { m = new THREE.MeshStandardMaterial({ color: COLOR[t][0], roughness: COLOR[t][1], envMapIntensity: 0.9, transparent: true, side: t === "banda" ? THREE.DoubleSide : THREE.FrontSide }); this.mats.set(t, m); } return m; }
+  private armar(id: string) {
+    for (const o of this.grupo.children) (o as THREE.Mesh).geometry.dispose(); this.grupo.clear(); this.banda = undefined; this.id = id; if (!id) return;
+    const c: Poner = (t, tam, en, r = 0.008) => { const m = new THREE.Mesh(new RoundedBoxGeometry(...tam, 3, Math.min(r, ...tam.map((x) => x / 2.02))), this.mat(t)); m.position.set(...en); m.castShadow = t !== "muro"; m.receiveShadow = true; m.raycast = () => {}; this.grupo.add(m); return m; };
+    ARMAR[id](c);
+    if (id === "cuadset") { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.3, 6, 24), this.mat("toalla")); m.rotation.z = Math.PI / 2; m.position.set(...TOALLA); m.castShadow = m.receiveShadow = true; m.raycast = () => {}; this.grupo.add(m); }
+    if (id === "rotext") { this.banda = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), this.mat("banda")); this.banda.castShadow = true; this.banda.raycast = () => {}; this.grupo.add(this.banda); }
+  }
+  /** aparece y desaparece con suavidad; devuelve si hay que volver a dibujar */
+  avanzar(k: number) {
+    if (this.sigue !== undefined && this.sigue !== this.id && this.v < 0.02) { this.armar(this.sigue); }
+    const meta = this.id && (this.sigue === undefined || this.sigue === this.id) ? 1 : 0, antes = this.v; this.v = Math.abs(meta - this.v) < 0.01 ? meta : this.v + (meta - this.v) * k; if (this.sigue === undefined && !this.id) return false;
+    this.grupo.visible = this.v > 0.01 && !!this.id; for (const [t, m] of this.mats) { m.opacity = this.v * (t === "muro" ? 0.72 : 1); m.depthWrite = this.v > 0.6; }
+    if (this.banda && this.grupo.visible) { const u = Object.fromEntries(["uA", "uL", "uBz", "uCd", "uTr", "uRz", "uDd", "uEx", "uLf", "uLi"].map((n) => [n, (comun[n as keyof Nums].value as THREE.Vector4).toArray()])) as unknown as Nums, a = new THREE.Vector3(...donde(u, "palma")), b = new THREE.Vector3(...donde(u, "palma", true)), l = a.distanceTo(b); this.banda.position.lerpVectors(a, b, 0.5); this.banda.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), b.sub(a).normalize()); this.banda.scale.set(l + 0.07, 0.045 * Math.sqrt(0.3 / Math.max(0.15, l)), 0.0035); }
+    return this.v !== antes;
+  }
+}
+const TOALLA: [number, number, number] = [0, 0.3, 0];
