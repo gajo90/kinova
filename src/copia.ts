@@ -28,3 +28,5 @@ export const guardarArchivo = async () => {
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [a] })) try { await navigator.share({ files: [a] }); return "Copia lista. Compruebe que quedó guardada donde la eligió."; } catch (e) { if (/abort|cancel/i.test(`${(e as Error).name} ${e}`)) return ""; }
   const u = URL.createObjectURL(a), l = document.createElement("a"); l.href = u; l.download = nombre; l.click(); setTimeout(() => URL.revokeObjectURL(u), 20000); return "Copia descargada.";
 };
+/** Al abrir: si algo guardado está dañado, se rescata lo que sirva. Sin esto, la pantalla fallaría otra vez cada vez que se abriera. */
+export const sanear = () => { for (const k of CLAVES) try { const t = localStorage.getItem(k); if (t === null || k === "kinova-revisora") continue; let v: unknown; try { v = LIMPIA[k](JSON.parse(t)); } catch { v = undefined; } const s = v === undefined ? null : JSON.stringify(v); if (s === null) localStorage.removeItem(k); else if (s !== t) localStorage.setItem(k, s); } catch { /* sin almacenamiento */ } };
