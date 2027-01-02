@@ -2,9 +2,12 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { APOYO, ASIENTO, BRAZOS, PARED, SUELO } from "./apoyos";
 import { donde, type Nums } from "./esqueleto";
+import { ZANCADA } from "./marcha";
 import { comun } from "./materiales";
-type Tipo = "marco" | "tela" | "madera" | "banda" | "muro" | "toalla";
-const COLOR: Record<Tipo, [string, number]> = { marco: ["#8296A8", 0.45], tela: ["#7FA9C6", 0.85], madera: ["#CDB594", 0.7], banda: ["#1E8C78", 0.6], muro: ["#DCE5EB", 0.95], toalla: ["#C9A66B", 0.95] };
+type Tipo = "marco" | "tela" | "madera" | "banda" | "muro" | "toalla" | "cinta" | "raya";
+const COLOR: Record<Tipo, [string, number]> = { marco: ["#8296A8", 0.45], tela: ["#7FA9C6", 0.85], madera: ["#CDB594", 0.7], banda: ["#1E8C78", 0.6], muro: ["#DCE5EB", 0.95], toalla: ["#C9A66B", 0.95], cinta: ["#C3D0DA", 0.95], raya: ["#EEF4F8", 0.9] };
+/** rayas de la cinta: siete por vuelta larga, a un quinto de zancada */
+const RAYAS = 9, ENTRE = ZANCADA / 5, LARGO = RAYAS * ENTRE;
 type Poner = (t: Tipo, tam: [number, number, number], en: [number, number, number], r?: number) => THREE.Mesh;
 /** Silla vista desde el cuerpo: `s` altura del asiento, `p` del suelo, `z` el centro. */
 const silla = (c: Poner, s: number, p: number, x: number, z: number, o: { respaldo?: number; brazos?: number } = {}) => {
@@ -17,6 +20,7 @@ const colchoneta = (c: Poner, y: number, z: number, largo = 1.95, ancho = 0.66) 
 const banco = (c: Poner) => silla(c, ASIENTO, SUELO, 0, 0.03), sillaDeApoyo = (c: Poner) => silla(c, 0.45, 0, APOYO[0] + 0.06, APOYO[2] + 0.2, { respaldo: APOYO[1] - 0.012 }), muro = (c: Poner) => c("muro", [1.15, 2.05, 0.04], [0.2, 1.025, PARED[2] + 0.02], 0.006);
 /** Solo lo que nombran los pasos de cada ejercicio. Una pesa o una banda que la ficha no pide sería indicar algo que nadie indicó. */
 const ARMAR: Record<string, (c: Poner) => void> = {
+  caminar: (c) => { c("cinta", [0.62, 0.03, LARGO + 0.08], [0, -0.017, 0.05], 0.012); },
   pendulo: (c) => mesa(c, 0.775, 0, 0.06, 0.66, 0.3, 0.75), escapula: banco, encoger: banco, girocuello: banco, inclcuello: banco, curl: banco, dorsi: banco,
   rodext: (c) => silla(c, ASIENTO, SUELO, 0, 0.03, { respaldo: ASIENTO + 0.42 }), codoext: (c) => silla(c, ASIENTO, SUELO, 0, 0.03, { respaldo: ASIENTO + 0.42, brazos: BRAZOS[1] - 0.005 }),
   munext: (c) => { banco(c); mesa(c, 1.062, SUELO, -0.62, -0.15, -0.12, 0.17); }, abrir: (c) => { banco(c); mesa(c, 1.062, SUELO, -0.62, 0.3, 0.13, 0.62); },
@@ -24,18 +28,21 @@ const ARMAR: Record<string, (c: Poner) => void> = {
   abdomen: (c) => colchoneta(c, 0.28, 0), puente: (c) => colchoneta(c, 0.28, 0), cuadset: (c) => { colchoneta(c, 0.28, 0); }, almeja: (c) => c("tela", [2.05, 0.035, 0.7], [0.95, 0.105, 0.05], 0.014),
 };
 export class Objetos {
-  private id = ""; private grupo = new THREE.Group(); private mats = new Map<Tipo, THREE.MeshStandardMaterial>(); private banda?: THREE.Mesh; private v = 0; private sigue?: string;
+  private id = ""; private grupo = new THREE.Group(); private mats = new Map<Tipo, THREE.MeshStandardMaterial>(); private banda?: THREE.Mesh; private rayas: THREE.Mesh[] = []; private v = 0; private sigue?: string;
   constructor(escena: THREE.Scene) { this.grupo.visible = false; escena.add(this.grupo); }
   /** el ejercicio que se muestra, o nada */
   poner(id?: string) { this.sigue = id && ARMAR[id] ? id : ""; }
   private mat(t: Tipo) { let m = this.mats.get(t); if (!m) { m = new THREE.MeshStandardMaterial({ color: COLOR[t][0], roughness: COLOR[t][1], envMapIntensity: 0.9, transparent: true, side: t === "banda" ? THREE.DoubleSide : THREE.FrontSide }); this.mats.set(t, m); } return m; }
   private armar(id: string) {
-    for (const o of this.grupo.children) (o as THREE.Mesh).geometry.dispose(); this.grupo.clear(); this.banda = undefined; this.id = id; if (!id) return;
+    for (const o of this.grupo.children) (o as THREE.Mesh).geometry.dispose(); this.grupo.clear(); this.banda = undefined; this.rayas = []; this.id = id; if (!id) return;
     const c: Poner = (t, tam, en, r = 0.008) => { const m = new THREE.Mesh(new RoundedBoxGeometry(...tam, 3, Math.min(r, ...tam.map((x) => x / 2.02))), this.mat(t)); m.position.set(...en); m.castShadow = t !== "muro"; m.receiveShadow = true; m.raycast = () => {}; this.grupo.add(m); return m; };
     ARMAR[id](c);
+    if (id === "caminar") this.rayas = Array.from({ length: RAYAS }, () => { const m = c("raya", [0.56, 0.003, 0.012], [0, -0.0015, 0.05], 0.001); m.castShadow = false; return m; });
     if (id === "cuadset") { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.3, 6, 24), this.mat("toalla")); m.rotation.z = Math.PI / 2; m.position.set(...TOALLA); m.castShadow = m.receiveShadow = true; m.raycast = () => {}; this.grupo.add(m); }
     if (id === "rotext") { this.banda = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), this.mat("banda")); this.banda.castShadow = true; this.banda.raycast = () => {}; this.grupo.add(this.banda); }
   }
+  /** corre el suelo hacia atrás; en las puntas las rayas se encogen para no aparecer de golpe */
+  correr(d: number) { this.rayas.forEach((m, i) => { const z = (((i * ENTRE - d) % LARGO) + LARGO) % LARGO; m.position.z = 0.05 + z - LARGO / 2; m.scale.x = Math.max(0.001, Math.min(1, Math.min(z, LARGO - z) / 0.1)); }); }
   /** aparece y desaparece con suavidad; devuelve si hay que volver a dibujar */
   avanzar(k: number) {
     if (this.sigue !== undefined && this.sigue !== this.id && this.v < 0.02) { this.armar(this.sigue); }
