@@ -14,17 +14,18 @@ import { acceleratedRaycast, MeshBVH } from "three-mesh-bvh";
 import { POSES } from "./poses";
 import { numeros } from "./esqueleto";
 import { Objetos } from "./objetos";
+import { Flechas } from "./flechas";
 import { arbol } from "./terminaciones";
 import { comun, fantasma, hueso, musculo, nervio, piel, sombra, territorio } from "./materiales";
 
 export type Capa = "Músculos" | "Nervios" | "Huesos" | "Piel";
 export type Enfoque = "origen" | "insercion" | "entrada" | "raiz";
-export type Vista = "cuerpo" | "torso" | "plexo" | "brazo" | "mano" | "cadera" | "pierna" | "pie" | "acostado" | "delado" | "cabeza" | "pecho" | "sentado" | "suelo" | "mesa" | "antebrazo";
+export type Vista = "cuerpo" | "torso" | "plexo" | "brazo" | "mano" | "cadera" | "pierna" | "pie" | "acostado" | "delado" | "cabeza" | "delante" | "brazos" | "pecho" | "sentado" | "suelo" | "mesa" | "antebrazo";
 export type Estado = { capa: Capa; musculos: string[]; zona: string; lado: "" | "r" | "l"; color: string; sinNervios?: boolean; zonas?: string[]; /** el cuerpo queda sólido y lo elegido se desprende */ separar?: boolean; /** planos ya retirados, 0 a 2 */ pelado?: number; /** la lesión se ve sin su punto: el cuerpo está en movimiento */ sinMarca?: boolean; /** cuánta señal lleva el nervio elegido, de 0 a 1 */ senal?: number; lesion?: { y: number; nervio: RegExp; perdidos: string[] } };
 export type Toque = { texto: string; musculo?: string; zona?: string; vacio?: boolean };
 type Pieza = { capa: number; tipo: string; nombre: string; lado: string; malla: THREE.Mesh; halo?: THREE.Mesh };
 /** centro x, y, distancia, centro z y cuánto se mira desde arriba */
-const VISTAS: Record<Vista, [number, number, number, number?, number?]> = { cuerpo: [0, 0.86, 3.75], torso: [0, 1.24, 1.75], plexo: [-0.08, 1.41, 0.72], brazo: [-0.2, 1.17, 1.25], mano: [-0.27, 0.8, 0.62], cadera: [-0.06, 0.86, 1.25], pierna: [-0.08, 0.45, 1.9], pie: [-0.08, 0.1, 0.75], acostado: [0, 0.4, 5.9], delado: [0.95, 0.36, 6.3, 0, 0.16], cabeza: [0, 1.42, 1.95], pecho: [0, 1.2, 3], sentado: [0, 0.88, 3.5, 0.3], suelo: [-0.08, 0.6, 1.6, 0.42], mesa: [-0.26, 1.08, 0.95, 0.3, 0.85], antebrazo: [-0.2, 1.12, 1.35, 0.1, 0.25] };
+const VISTAS: Record<Vista, [number, number, number, number?, number?]> = { cuerpo: [0, 0.86, 3.75], torso: [0, 1.24, 1.75], plexo: [-0.08, 1.41, 0.72], brazo: [-0.2, 1.17, 1.25], mano: [-0.27, 0.8, 0.62], cadera: [-0.06, 0.86, 1.25], pierna: [-0.08, 0.45, 1.9], pie: [-0.08, 0.1, 0.75], acostado: [0, 0.4, 5.9], delado: [0.95, 0.36, 6.3, 0, 0.16], cabeza: [0, 1.42, 1.95], delante: [0, 0.92, 4.1, 0.3], brazos: [0, 1.2, 2.9, 0.28], pecho: [0, 1.2, 3], sentado: [0, 0.88, 3.5, 0.3], suelo: [-0.08, 0.6, 1.6, 0.42], mesa: [-0.26, 1.08, 0.95, 0.3, 0.85], antebrazo: [-0.2, 1.12, 1.35, 0.1, 0.25] };
 const ARRIBA = 66; // alto de la barra superior
 const base = import.meta.env.BASE_URL;
 
@@ -38,14 +39,14 @@ const NADA = new THREE.MeshBasicMaterial({ visible: false }), PLACA = new THREE.
 
 export class Visor {
   private r: THREE.WebGLRenderer; private escena = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(28, 1, 0.01, 20); private ctl: OrbitControls;
-  private vuelo = new Vuelo(); private piezas: Pieza[] = []; private meta = { pos: new THREE.Vector3(), mira: new THREE.Vector3(), va: false }; private ang = new THREE.Vector4(0, 0, 0, 0); private bra = new THREE.Vector4(0, 0, 0, 0); private cad = new THREE.Vector4(0, 0, 0, 0); private eje = new THREE.Vector4(0, 0, 0, 0); private raiz = new THREE.Vector4(0, 0, 0, 0); private man = new THREE.Vector4(0, 0, 0, 0); private ext = new THREE.Vector4(); private izqB = new THREE.Vector4(); private izqP = new THREE.Vector4(); private objetos = new Objetos(this.escena); /** para enseñar debilidad: cuánto llega a moverse y cuánto se abulta el músculo */ potencia = { amplitud: 1, vientre: 1 };
+  private vuelo = new Vuelo(); private piezas: Pieza[] = []; private meta = { pos: new THREE.Vector3(), mira: new THREE.Vector3(), va: false }; private ang = new THREE.Vector4(0, 0, 0, 0); private bra = new THREE.Vector4(0, 0, 0, 0); private cad = new THREE.Vector4(0, 0, 0, 0); private eje = new THREE.Vector4(0, 0, 0, 0); private raiz = new THREE.Vector4(0, 0, 0, 0); private man = new THREE.Vector4(0, 0, 0, 0); private ext = new THREE.Vector4(); private izqB = new THREE.Vector4(); private izqP = new THREE.Vector4(); private objetos = new Objetos(this.escena); private flechas = new Flechas(); private grados = 0; /** para enseñar debilidad: cuánto llega a moverse y cuánto se abulta el músculo */ potencia = { amplitud: 1, vientre: 1 };
   private estado: Estado = { capa: "Músculos", musculos: [], zona: "", lado: "", color: "#E69F00" }; private ro: ResizeObserver; /** momento de la repetición, de 0 a 1 */ fase = 0; parado = false; ritmo = 1; private faseVista = -1; private vivo = true; private indices = false; private tanda = 0; private pedido = false; private traerFino?: () => Promise<void>; private traerPiel?: () => void; private dibujado = 0; private hasta = 0; private pulso = false; private tactil = matchMedia("(pointer: coarse)").matches; private rQuieto = Math.min(devicePixelRatio, 2); private rMov = this.rQuieto; private finos = new Map<Pieza, THREE.BufferGeometry>(); private bastos = new Map<Pieza, THREE.BufferGeometry>(); private margen = 0; private sol!: THREE.DirectionalLight; private raizCerca = ""; private ladoCerca = "r"; private col: Columna | null = null; private pideCol?: Promise<void>; private sucio = true; private detalle = false; private alza = new Map<Pieza, THREE.Vector3>(); private tapan = new Map<string, Pieza[]>(); private rotulos: { p: () => THREE.Vector3; d: HTMLDivElement; h?: number; y: number | null; col?: "i" | "d" }[] = []; private nombres = false; private quietoDesde = 0; private nombrado = false; private sello2 = 0; private capaTexto = document.createElement("div"); private trazos = document.createElementNS("http://www.w3.org/2000/svg", "svg"); private ramas = new THREE.Group(); private ramasDe = ""; private ramaPieza: { g: THREE.Group; p: Pieza }[] = []; private normalNervio = new THREE.Vector3(); private puntoNervio: THREE.Vector3 | null = null; private late = false; private ciclo?: [string, number, number]; private desde = 0; private quieta = false; private leg = new THREE.Vector2(); private marca!: THREE.Group;
   private mat!: { normal: ReturnType<typeof musculo>; activo: ReturnType<typeof musculo>; perdido: ReturnType<typeof musculo>; hueso: THREE.Material; vertebra: THREE.Material; fantasma: THREE.Material; activoF: THREE.Material };
 
   constructor(private el: HTMLElement, private alTocar: (t: Toque) => void, avance: (p: number) => void, listo: () => void, fallo: (m: string) => void) {
     this.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     this.r.setPixelRatio(this.rQuieto); this.r.debug.checkShaderErrors = !!import.meta.env.DEV || location.hash === "#prueba"; this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.1;
-    el.appendChild(this.r.domElement); this.trazos.setAttribute("class", "rotulos-trazo"); this.capaTexto.className = "rotulos"; this.trazos.setAttribute("aria-hidden", "true"); this.capaTexto.setAttribute("aria-hidden", "true"); /* los mismos nombres están en el panel como botones */ el.append(this.trazos, this.capaTexto);
+    el.appendChild(this.r.domElement); this.trazos.setAttribute("class", "rotulos-trazo"); this.capaTexto.className = "rotulos"; this.trazos.setAttribute("aria-hidden", "true"); this.capaTexto.setAttribute("aria-hidden", "true"); /* los mismos nombres están en el panel como botones */ el.append(this.trazos, this.capaTexto, this.flechas.svg);
     const pm = new THREE.PMREMGenerator(this.r); this.escena.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.escena.environmentIntensity = 0.55;
     const luz = (c: number, i: number, x: number, y: number, z: number) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); this.cam.add(l); return l; };
     // la luz principal proyecta sombras; su encuadre sigue al punto enfocado
@@ -89,7 +90,7 @@ export class Visor {
       if (mueve ? turno++ % 3 === 0 : movia) this.r.shadowMap.needsUpdate = true; movia = mueve; pintado = t;
       for (const p of this.piezas) { const c = reposo; if (p.malla.frustumCulled !== c) { p.malla.frustumCulled = c; if (p.halo) p.halo.frustumCulled = c; } }
       if (!mueve) this.afinar(); this.juntar(dist);
-      this.r.render(this.escena, this.cam); if (t <= this.hasta || falta) { this.dibujarRotulos(dt); this.dibujado = performance.now(); }
+      this.r.render(this.escena, this.cam); this.flechas.dibujar(this.cam, this.el.clientWidth, this.el.clientHeight, this.grados); if (t <= this.hasta || falta) { this.dibujarRotulos(dt); this.dibujado = performance.now(); }
       // si el teléfono no llega a 45 cuadros al moverse, baja la resolución de movimiento en vez de trabarse
       if (mueve && dt < 0.24) { lento = lento * 0.93 + dt * 0.07; medida.ms = Math.round(lento * 1000); medida.r = this.r.getPixelRatio(); if (lento > Math.max(0.022, medida.pulso * 1.35) && ++cuenta > 40) { if (this.rMov > 1.2) this.rMov = Math.max(1.2, this.rMov * 0.85); else if (lento > 0.04) { this.sol.castShadow = false; this.rQuieto = Math.min(this.rQuieto, 1.5); } cuenta = 0; lento = medida.pulso; } }
     });
@@ -200,7 +201,7 @@ export class Visor {
   /** Contracción repetida sin mover la articulación. */
   latir(v: boolean) { this.late = v; if (!v && this.mat) this.mat.activo.u.uC.value = 0; }
   /** Repite un ejercicio en el cuerpo: ida, pausa breve y vuelta lenta. */
-  repetir(a?: [string, number, number]) { this.ciclo = a; this.objetos.poner(a ? /^(?:ej|mal):(.+)/.exec(a[0])?.[1] : undefined); const q = calma(); this.parado = q; this.fase = q ? 0.4 : 0; this.faseVista = -1; if (!a) this.mover("", 0, 0); }
+  repetir(a?: [string, number, number]) { this.ciclo = a; this.objetos.poner(a ? /^(?:ej|mal):(.+)/.exec(a[0])?.[1] : undefined); this.flechas.poner(a?.[0].startsWith("mal:") ? a[0].slice(4) : ""); const q = calma(); this.parado = q; this.fase = q ? 0.4 : 0; this.faseVista = -1; if (!a) this.mover("", 0, 0); }
   pausa(v: boolean) { this.quieta = v; this.despertar(); }
   /** Corta el músculo elegido en oblicuo para enseñar sus fascículos. `t` de 0 a 1; null lo cierra. */
   cortar(nombre: string, t: number | null) {
@@ -303,7 +304,7 @@ export class Visor {
     q.forEach((o, j) => { const yy = Math.max(y, Math.min(o.y - 19, util - (q.length - j) * sep)); y = yy + sep; o.r.d.style.transform = `translate(${x0}px,${yy}px)`; const t = this.trazos.children[o.i * 2], c = this.trazos.children[o.i * 2 + 1]; t.setAttribute("d", `M${izq ? x0 + 52 : x0} ${yy + 19}L${o.x} ${o.y}`); t.setAttribute("opacity", ".55"); c.setAttribute("cx", String(o.x)); c.setAttribute("cy", String(o.y)); c.setAttribute("r", "3.5"); });
   }
   /** grados por movimiento; `fuerza` abulta el músculo activo al contraerse */
-  mover(id: string, grados: number, fuerza: number) { const u = numeros(POSES[id]?.(grados) ?? {}), q = (v: THREE.Vector4, a: number[]) => v.set(a[0], a[1], a[2], a[3]); this.leg.set(u.uL[0], u.uL[1]); q(this.ang, u.uA); q(this.bra, u.uBz); q(this.cad, u.uCd); q(this.eje, u.uTr); q(this.raiz, u.uRz); q(this.man, u.uDd); q(this.ext, u.uEx);
+  mover(id: string, grados: number, fuerza: number) { this.grados = grados; const u = numeros(POSES[id]?.(grados) ?? {}), q = (v: THREE.Vector4, a: number[]) => v.set(a[0], a[1], a[2], a[3]); this.leg.set(u.uL[0], u.uL[1]); q(this.ang, u.uA); q(this.bra, u.uBz); q(this.cad, u.uCd); q(this.eje, u.uTr); q(this.raiz, u.uRz); q(this.man, u.uDd); q(this.ext, u.uEx);
     // lo izquierdo entra y sale poco a poco: al soltarlo conserva sus ángulos mientras se apaga
     if (u.uLf[3]) q(this.izqB, u.uLf); else this.izqB.w = 0; if (u.uLi[3]) q(this.izqP, u.uLi); else this.izqP.w = 0; this.despertar(); if (this.mat) this.mat.activo.u.uC.value = fuerza; }
   /** cuánto se aparta el cuerpo del reposo, ahora */

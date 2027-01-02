@@ -9,7 +9,7 @@ const gz = ([x, y, z]: V, a: number): V => { const c = Math.cos(a), s = Math.sin
 const mas = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], punto = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], uni = (a: V): V => { const l = Math.hypot(...a); return [a[0] / l, a[1] / l, a[2] / l]; };
 const ge = (p: V, e: V, a: number): V => { const c = Math.cos(a), s = Math.sin(a), q = punto(e, p) * (1 - c); return [p[0] * c + (e[1] * p[2] - e[2] * p[1]) * s + e[0] * q, p[1] * c + (e[2] * p[0] - e[0] * p[2]) * s + e[1] * q, p[2] * c + (e[0] * p[1] - e[1] * p[0]) * s + e[2] * q]; };
 const en = (p: V, j: V, f: (v: V) => V): V => mas(f(mas(p, j, -1)), j);
-const S = art.hombro as V, E = art.codo as V, W = art.muneca as V, C = art.escapula as V, K = art.rodilla as V, A = art.tobillo as V, H: V = [-0.09, 0.862, -0.02], T: V = [0, 1, -0.04];
+const S = art.hombro as V, E = art.codo as V, W = art.muneca as V, C = art.escapula as V, K = art.rodilla as V, A = art.tobillo as V, H: V = [-0.09, 0.862, -0.02], T: V = [0, 1, -0.04], N: V = [0, 1.46, -0.035], CENTRO: Partial<Record<Sitio, V>> = { cabeza: [0, 1.63, 0.03], pecho: [0, 1.33, 0.06], espalda: [0, 1.3, -0.13], cadera: [-0.16, 0.9, -0.01] };
 /** Los mismos números que reciben los materiales. */
 export type Nums = { uA: number[]; uL: number[]; uBz: number[]; uCd: number[]; uTr: number[]; uRz: number[]; uDd: number[]; uEx: number[]; uLf: number[]; uLi: number[] };
 export const numeros = (p: Pose): Nums => { const z = p.raiz ?? [0, 0, 0, 0], a = p.izq, l = p.izqP; return {
@@ -17,11 +17,12 @@ export const numeros = (p: Pose): Nums => { const z = p.raiz ?? [0, 0, 0, 0], a 
   uDd: [p.dedos ?? 0, p.abanico ?? 0, p.gordo ?? 0, p.pulgar ? -p.pulgar : p.bendicion ?? 0], uEx: [r(p.lado), r(p.evierte), r(p.rueda), p.valgo ?? 0], uLf: a ? [r(a.abd), r(a.flex), r(a.codo), 1] : [0, 0, 0, 0], uLi: l ? [r(l.cadera), r(l.rodilla), r(l.tobillo), 1] : [0, 0, 0, 0] }; };
 const tronco = (p: V, u: Nums, brazo: boolean): V => { if (brazo) p = en(en(p, T, (v) => gx(v, u.uTr[0])), T, (v) => gz(v, u.uEx[0])); p = mas(p, [0, u.uCd[3], u.uTr[3]], -1); return mas(gz(gx(gy(p, u.uEx[2]), u.uRz[0]), u.uRz[1]), [0, u.uRz[2], u.uRz[3]]); };
 const DEDOS: V = [0, -0.876, 0.482], PALMA: V = [0, 0.482, 0.876];
-export type Sitio = "codo" | "muneca" | "palma" | "punta" | "rodilla" | "tobillo" | "hombro";
+export type Sitio = "codo" | "muneca" | "palma" | "punta" | "rodilla" | "tobillo" | "hombro" | "cabeza" | "pecho" | "espalda" | "cadera";
 /** Dónde está una parte del cuerpo con esa postura. Derecha es x negativa. */
 export const donde = (u: Nums, sitio: Sitio, izq = false): V => {
-  const m = izq ? 1 : 0, mz = (a: number, b: number, w: number) => a + (b - a) * w * m;
-  if (sitio === "rodilla" || sitio === "tobillo") { const L = izq && u.uCd[2] > 0.5 && u.uCd[2] < 1.5 ? 0 : 1, w = u.uLi[3], cad = mz(u.uCd[0] * L, u.uLi[0], w), rod = mz(u.uL[0] * L, u.uLi[1], w); let p: V = sitio === "rodilla" ? K : en(A, K, (v) => gx(v, rod)); p = en(p, H, (v) => gx(v, -cad)); if (u.uCd[2] < 1.5) p = en(p, H, (v) => gz(v, -u.uCd[1] * L * (1 - w * m))); return tronco(izq ? [-p[0], p[1], p[2]] : p, u, false); }
+  const m = izq ? 1 : 0, mz = (a: number, b: number, w: number) => a + (b - a) * w * m, centro = CENTRO[sitio];
+  if (centro) { const p: V = izq ? [-centro[0], centro[1], centro[2]] : centro; return sitio === "cabeza" ? tronco(en(p, N, (v) => gz(gy(v, u.uTr[1]), -u.uTr[2])), u, true) : tronco(p, u, sitio !== "cadera"); }
+  if (sitio === "rodilla" || sitio === "tobillo") { const L = izq && u.uCd[2] > 0.5 && u.uCd[2] < 1.5 ? 0 : 1, w = u.uLi[3], cad = mz(u.uCd[0] * L, u.uLi[0], w), rod = mz(u.uL[0] * L, u.uLi[1], w); let p: V = sitio === "rodilla" ? [K[0] + u.uEx[3], K[1], K[2]] : en(A, K, (v) => gx(v, rod)); p = en(p, H, (v) => gx(v, -cad)); if (u.uCd[2] < 1.5) p = en(p, H, (v) => gz(v, -u.uCd[1] * L * (1 - w * m))); return tronco(izq ? [-p[0], p[1], p[2]] : p, u, false); }
   const w = u.uLf[3], abd = mz(u.uA[0], u.uLf[0], w), flex = mz(u.uA[1], u.uLf[1], w), codo = mz(u.uA[2], u.uLf[2], w), mun = mz(u.uA[3], 0.35 * Math.min(1, u.uLf[2] * 1.5), w), pro = mz(u.uBz[3], -Math.min(2.5, 0.9 + u.uLf[2] * 2.6), w);
   let p: V = sitio === "hombro" ? S : sitio === "codo" ? E : sitio === "muneca" ? W : mas(mas(W, DEDOS, sitio === "palma" ? 0.075 : 0.17), PALMA, sitio === "palma" ? 0.018 : 0);
   if (sitio === "palma" || sitio === "punta") p = en(p, W, (v) => gx(v, mun)); if (sitio !== "hombro" && sitio !== "codo") p = en(en(p, E, (v) => ge(v, uni(mas(W, E, -1)), pro)), E, (v) => gx(v, -codo));
