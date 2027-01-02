@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { APOYO, ASIENTO, BRAZOS, PARED, SUELO } from "./apoyos";
 import { donde, numeros, type Nums } from "./esqueleto";
+import { OBSTACULO, obstaculo, peldano, PELDANO, SILLA } from "./diario";
 import { BASTON, punta, ZANCADA } from "./marcha";
 import { comun } from "./materiales";
 import { POSES } from "./poses";
@@ -28,15 +29,16 @@ const ARMAR: Record<string, (c: Poner) => void> = {
   silla: (c) => silla(c, 0.415, 0, 0, -0.36, { respaldo: 0.84 }), marcha: sillaDeApoyo, lateral: sillaDeApoyo, atras: sillaDeApoyo, isquios: sillaDeApoyo, puntas: sillaDeApoyo, pared: muro, pantor: muro, rotext: () => {},
   abdomen: (c) => colchoneta(c, 0.28, 0), puente: (c) => colchoneta(c, 0.28, 0), cuadset: (c) => { colchoneta(c, 0.28, 0); }, almeja: (c) => c("tela", [2.05, 0.035, 0.7], [0.95, 0.105, 0.05], 0.014),
 };
+ARMAR.subir = ARMAR.bajar = () => {}; ARMAR.tropezar = ARMAR.anda; ARMAR.sentarse = (c) => silla(c, SILLA.alto, 0, 0, SILLA.z, { respaldo: SILLA.alto + 0.42 });
 ARMAR["anda:b"] = (c) => { c("cinta", [1.04, 0.03, LARGO + 0.08], [0, -0.017, 0.05], 0.012); };
 export class Objetos {
-  private id = ""; private grupo = new THREE.Group(); private mats = new Map<Tipo, THREE.MeshStandardMaterial>(); private banda?: THREE.Mesh; private rayas: THREE.Mesh[] = []; private baston?: THREE.Group; private v = 0; private sigue?: string;
+  private id = ""; private grupo = new THREE.Group(); private mats = new Map<Tipo, THREE.MeshStandardMaterial>(); private banda?: THREE.Mesh; private rayas: THREE.Mesh[] = []; private baston?: THREE.Group; private peldanos: THREE.Group[] = []; private bloque?: THREE.Mesh; private v = 0; private sigue?: string;
   constructor(escena: THREE.Scene) { this.grupo.visible = false; escena.add(this.grupo); }
   /** el ejercicio que se muestra, o nada */
   poner(id?: string) { this.sigue = id && ARMAR[id] ? id : ""; }
   private mat(t: Tipo) { let m = this.mats.get(t); if (!m) { m = new THREE.MeshStandardMaterial({ color: COLOR[t][0], roughness: COLOR[t][1], envMapIntensity: 0.9, transparent: true, side: t === "banda" ? THREE.DoubleSide : THREE.FrontSide }); this.mats.set(t, m); } return m; }
   private armar(id: string) {
-    this.grupo.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); this.grupo.clear(); this.banda = undefined; this.rayas = []; this.baston = undefined; this.id = id; if (!id) return;
+    this.grupo.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); this.grupo.clear(); this.banda = undefined; this.rayas = []; this.baston = undefined; this.peldanos = []; this.bloque = undefined; this.id = id; if (!id) return;
     const c: Poner = (t, tam, en, r = 0.008) => { const m = new THREE.Mesh(new RoundedBoxGeometry(...tam, 3, Math.min(r, ...tam.map((x) => x / 2.02))), this.mat(t)); m.position.set(...en); m.castShadow = t !== "muro"; m.receiveShadow = true; m.raycast = () => {}; this.grupo.add(m); return m; };
     ARMAR[id](c);
     if (id === "anda:b") { const g = new THREE.Group(), pon = (t: Tipo, geo: THREE.BufferGeometry, y: number) => { const m = new THREE.Mesh(geo, this.mat(t)); m.position.y = y; m.castShadow = m.receiveShadow = true; m.raycast = () => {}; g.add(m); return m; };
@@ -44,12 +46,17 @@ export class Objetos {
       // puño: un tubo que sube, se curva y queda plano bajo la palma
       const c = new THREE.CatmullRomCurve3([[0, -0.075, 0], [0, -0.03, 0.001], [0, -0.006, 0.012], [0, 0, 0.035], [0, -0.001, 0.07]].map(([x, y, z]) => new THREE.Vector3(x, y, z))), k = pon("goma", new THREE.TubeGeometry(c, 28, 0.0125, 14), BASTON - 0.016); for (const z of [0.07]) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.0125, 14, 10), this.mat("goma")); f.position.set(0, -0.001, z); f.raycast = () => {}; k.add(f); }
       this.grupo.add(g); this.baston = g; }
-    if (id.startsWith("anda")) this.rayas = Array.from({ length: RAYAS }, () => { const m = c("raya", [id === "anda:b" ? 0.98 : 0.56, 0.003, 0.012], [0, -0.0015, 0.05], 0.001); m.castShadow = false; return m; });
+    if (id === "subir" || id === "bajar") for (let i = 0; i < 9; i++) { const g = new THREE.Group(); for (const [t, tam, en, r] of [["cinta", [0.86, PELDANO.alto, PELDANO.fondo + 0.012], [0, -PELDANO.alto / 2, 0], 0.008], ["marco", [0.86, 0.006, 0.02], [0, 0.0005, (id === "subir" ? -1 : 1) * (PELDANO.fondo / 2 - 0.012)], 0.002]] as [Tipo, [number, number, number], [number, number, number], number][]) { const m = c(t, tam, en, r); g.add(m); } this.grupo.add(g); this.peldanos.push(g); }
+    if (id === "tropezar") this.bloque = c("madera", [0.2, OBSTACULO.alto, OBSTACULO.fondo], [-0.09, OBSTACULO.alto / 2, 2], 0.012);
+    if (id.startsWith("anda") || id === "tropezar") this.rayas = Array.from({ length: RAYAS }, () => { const m = c("raya", [id === "anda:b" ? 0.98 : 0.56, 0.003, 0.012], [0, -0.0015, 0.05], 0.001); m.castShadow = false; return m; });
     if (id === "cuadset") { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.3, 6, 24), this.mat("toalla")); m.rotation.z = Math.PI / 2; m.position.set(...TOALLA); m.castShadow = m.receiveShadow = true; m.raycast = () => {}; this.grupo.add(m); }
     if (id === "rotext") { this.banda = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), this.mat("banda")); this.banda.castShadow = true; this.banda.raycast = () => {}; this.grupo.add(this.banda); }
   }
   /** corre el suelo hacia atrás; en las puntas las rayas se encogen para no aparecer de golpe */
-  correr(d: number, fase: number, pose: string) { if (this.baston && POSES[pose] && pose.endsWith(":b")) { const m = donde(numeros(POSES[pose](fase * 100)), "palma", true), [y, z] = punta(fase), a = new THREE.Vector3(m[0] + 0.03, y, z); this.baston.position.copy(a); this.baston.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...m).sub(a).normalize()); }
+  correr(d: number, fase: number, pose: string) {
+    if (this.bloque) { const z = obstaculo(fase), b = Math.max(0.001, Math.min(1, (0.05 + LARGO / 2 - Math.abs(z - 0.05)) / 0.12)); this.bloque.position.z = z; this.bloque.scale.set(b, b, b); this.bloque.visible = b > 0.01; this.bloque.position.y = (OBSTACULO.alto / 2) * b; d *= 2; }
+    this.peldanos.forEach((g, i) => { const sube = this.id === "subir", n = i - 3, [y, z] = peldano(sube, n, fase), k = n - ((fase % 1) + 1) % 1 * 2, b = Math.max(0.001, Math.min(1, k + 5, 5 - k)); g.position.set(0, y, z); g.scale.x = b; g.visible = b > 0.01; });
+     if (this.baston && POSES[pose] && pose.endsWith(":b")) { const m = donde(numeros(POSES[pose](fase * 100)), "palma", true), [y, z] = punta(fase), a = new THREE.Vector3(m[0] + 0.03, y, z); this.baston.position.copy(a); this.baston.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...m).sub(a).normalize()); }
     this.rayas.forEach((m, i) => { const z = (((i * ENTRE - d) % LARGO) + LARGO) % LARGO; m.position.z = 0.05 + z - LARGO / 2; m.scale.x = Math.max(0.001, Math.min(1, Math.min(z, LARGO - z) / 0.1)); }); }
   /** aparece y desaparece con suavidad; devuelve si hay que volver a dibujar */
   avanzar(k: number) {

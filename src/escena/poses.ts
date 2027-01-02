@@ -1,5 +1,6 @@
 import { ajustar, apoyar, donde, numeros, pierna } from "./esqueleto";
 import { APOYO, BRAZOS, PARED } from "./apoyos";
+import { DIARIO } from "./diario";
 import { caminar } from "./marcha";
 /** Postura del cuerpo 3D. Ángulos en grados; `sube` y `atras` en metros. Todo lo que no se nombra queda en reposo. */
 export type Pose = { abd?: number; flex?: number; rot?: number; codo?: number; muneca?: number; sube?: number; atras?: number; cadera?: number; separa?: number; rodilla?: number; tobillo?: number; /** dedos de la mano: cerrar, separar; dedo gordo del pie: levantar. De 0 a 1 */ dedos?: number; /** 1: índice y medio no se doblan */ bendicion?: number; /** pulgar: separarlo de la palma, de 0 a 1 */ pulgar?: number; abanico?: number; gordo?: number; /** giro del antebrazo: palma hacia atrás */ prona?: number; /** tronco hacia su derecha */ lado?: number; /** planta del pie hacia afuera */ evierte?: number; /** cuerpo sobre su propio eje */ rueda?: number; /** brazo y pierna izquierdos, si hacen otra cosa */ izq?: { abd?: number; flex?: number; codo?: number }; izqP?: { cadera: number; rodilla: number; tobillo: number }; /** rodillas hacia adentro, en metros */ valgo?: number; tronco?: number; gira?: number; inclina?: number; baja?: number; fondo?: number; /** solo la pierna derecha */ uno?: boolean; /** las dos piernas dobladas y la derecha se abre con los pies juntos */ abre?: boolean; /** cuerpo entero: inclinación, giro de lado y posición */ raiz?: [number, number, number, number] };
@@ -53,6 +54,7 @@ Object.assign(POSES, {
   "ej:cuadset": (g) => POSES.cuadriceps(g), "ej:puente": puente, "ej:almeja": (g) => ({ ...POSES.almeja(g), izq: { abd: 158, flex: 0, codo: 12 } }), "ej:dorsi": (g) => ({ ...SENTADO, tobillo: -g, izqP: { cadera: 85, rodilla: 85, tobillo: 0 } }), "ej:puntas": (g) => conSilla(POSES.puntillas(g)), "ej:pantor": (g) => estirarPantorrilla(g / 15),
 } satisfies Record<string, (g: number) => Pose>);
 
+for (const [k, p] of Object.entries(DIARIO)) POSES[k] = (g) => p(g / 100);
 /** El error típico de cada ejercicio: el gesto correcto más lo que se hace mal. `k` va de 0 a 1 en la repetición. */
 const MAL: Record<string, [base: string, de: number, a: number, error: (k: number, g: number, p: Pose) => Pose]> = {
   pendulo: ["ej:pendulo", -18, 18, (k) => ({ flex: 42 + k * 62 })], escapula: ["ej:escapula", 0, 100, (k) => ({ atras: 0.006 * k, sube: 0.034 * k })], pared: ["ej:pared", 5, 95, (k, _g, p) => aLaPared({ ...p, tronco: 24, sube: 0.022 * k }, 24 + (p.raiz?.[0] ?? 0))],
