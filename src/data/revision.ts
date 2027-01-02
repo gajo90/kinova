@@ -24,3 +24,5 @@ const DE_LA_APP: Record<string, Marca> = Object.assign({}, ...REVISADAS.map(deco
 export const leerMarcas = (): Record<string, Marca> => { try { return { ...DE_LA_APP, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { return { ...DE_LA_APP }; } };
 export const guardarMarcas = (m: Record<string, Marca>) => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(Object.entries(m).filter(([k, v]) => DE_LA_APP[k] !== v)))); return true; } catch { return false; } };
 export const estadoDe = (f: Ficha, m: Record<string, Marca>) => { const x = m[f.id]; return !x ? "pendiente" : x.h !== huella(f) ? "cambió" : x.e; };
+/** si la ficha está revisada como correcta y no ha cambiado desde entonces */
+export const aprobada = (id: string) => { const f = FICHAS.find((x) => x.id === id); return !!f && estadoDe(f, leerMarcas()) === "bien"; };

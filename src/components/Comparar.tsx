@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { Ejercicio } from "../data/ejercicios";
 import { ERROR, animMal } from "../data/errores";
+import { aprobada } from "../data/revision";
 import { Segmentos } from "./movimiento";
 import { BOTON2 } from "./ui";
 type Ver = (m: string[], anim?: Ejercicio["anim"], mira?: [string, number]) => void;
 /** Abre la comparación; no aparece si el ejercicio no tiene un error descrito. */
-export const BotonComparar = ({ e, onClick }: { e: Ejercicio; onClick: () => void }) => (ERROR[e.id] && e.anim ? <button onClick={onClick} className={`mt-3 ${BOTON2}`}>Comparar con el error común</button> : null);
+export const BotonComparar = ({ e, paciente, onClick }: { e: Ejercicio; /** al paciente solo le llega lo ya revisado */ paciente?: boolean; onClick: () => void }) => { if (!ERROR[e.id] || !e.anim) return null; const ok = aprobada(`e:${e.id}`); if (paciente && !ok) return null;
+  return <><button onClick={onClick} className={`mt-3 ${BOTON2}`}>Comparar con el error común</button>{!ok && <p className="mt-1.5 text-[calc(13.5px*var(--t))] leading-snug text-tenue">El paciente no ve esta comparación hasta que la ficha esté revisada.</p>}</>; };
 /** Forma correcta o error típico, desde el mismo ángulo. Ocupa poco para que se vea el cuerpo entero. */
 export default function Comparar({ e, onVer, onCerrar }: { e: Ejercicio; onVer: Ver; onCerrar: () => void }) {
   const [mal, setMal] = useState(true), x = ERROR[e.id], titulo = useRef<HTMLHeadingElement>(null);
