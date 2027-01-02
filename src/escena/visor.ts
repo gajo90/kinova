@@ -23,7 +23,7 @@ import { comun, fantasma, hueso, musculo, nervio, piel, sombra, territorio } fro
 export type Capa = "Músculos" | "Nervios" | "Huesos" | "Piel";
 export type Enfoque = "origen" | "insercion" | "entrada" | "raiz";
 export type Vista = "cuerpo" | "torso" | "plexo" | "brazo" | "mano" | "cadera" | "pierna" | "pie" | "acostado" | "delado" | "cabeza" | "delante" | "brazos" | "pecho" | "sentado" | "suelo" | "mesa" | "antebrazo" | "marcha";
-export type Estado = { capa: Capa; musculos: string[]; zona: string; lado: "" | "r" | "l"; color: string; sinNervios?: boolean; zonas?: string[]; /** el cuerpo queda sólido y lo elegido se desprende */ separar?: boolean; /** planos ya retirados, 0 a 2 */ pelado?: number; /** la lesión se ve sin su punto: el cuerpo está en movimiento */ sinMarca?: boolean; /** cuánta señal lleva el nervio elegido, de 0 a 1 */ senal?: number; /** cada músculo se enciende cuando le toca en el paso */ marcha?: boolean; lesion?: { y: number; nervio: RegExp; perdidos: string[] } };
+export type Estado = { capa: Capa; musculos: string[]; zona: string; lado: "" | "r" | "l"; color: string; sinNervios?: boolean; zonas?: string[]; /** el cuerpo queda sólido y lo elegido se desprende */ separar?: boolean; /** planos ya retirados, 0 a 2 */ pelado?: number; /** la lesión se ve sin su punto: el cuerpo está en movimiento */ sinMarca?: boolean; /** cuánta señal lleva el nervio elegido, de 0 a 1 */ senal?: number; /** cada músculo se enciende cuando le toca en el paso; si falla un nervio, esos quedan apagados en la pierna derecha */ marcha?: { falla: string[] }; lesion?: { y: number; nervio: RegExp; perdidos: string[] } };
 export type Toque = { texto: string; musculo?: string; zona?: string; vacio?: boolean };
 type Pieza = { capa: number; tipo: string; nombre: string; lado: string; malla: THREE.Mesh; halo?: THREE.Mesh };
 /** centro x, y, distancia, centro z y cuánto se mira desde arriba */
@@ -68,7 +68,7 @@ export class Visor {
     this.r.setAnimationLoop((t) => {
       if (this.quieta || !this.mat || performance.now() < gestoPanel.hasta) { antes = t; return; }
       quieto = calma(); const dt = Math.min(0.25, (t - antes) / 1000); antes = t; const suave = (v: number) => (quieto ? 1 : 1 - Math.exp(-v * dt));
-      const anda = this.ciclo?.[0] === "caminar"; if (this.ciclo && !this.parado) this.fase = (this.fase + (dt * this.ritmo) / (anda ? 2.8 : 4.2)) % 1;
+      const anda = this.anda(); if (this.ciclo && !this.parado) this.fase = (this.fase + (dt * this.ritmo) / (anda ? 2.8 : 4.2)) % 1;
       if (this.ciclo && this.fase !== this.faseVista) { this.faseVista = this.fase; const [id, a, b] = this.ciclo, f = this.fase; if (anda) this.andar(f); else { const k = f < 0.35 ? f / 0.35 : f < 0.45 ? 1 : f < 0.92 ? 1 - (f - 0.45) / 0.47 : 0, s = k * k * (3 - 2 * k); this.mover(id, a + (b - a) * s * this.potencia.amplitud, s * this.potencia.vientre); } }
       if (this.late) { const f = (t / 2600) % 1; this.mat.activo.u.uC.value = f < 0.3 ? f / 0.3 : f < 0.55 ? 1 : Math.max(0, 1 - (f - 0.55) / 0.3); this.sucio = true; }
       this.ramas.visible = this.doblado() < 0.02 && (this.mat.activo.u.uP.value as THREE.Vector4).w > 90; for (const r of this.ramaPieza) r.g.position.copy(r.p.malla.position).sub(r.p.malla.userData.p0);
@@ -112,11 +112,12 @@ export class Visor {
   private pasos = new Map<string, { n: string; l: string; x: ReturnType<typeof musculo> }>(); private tejido!: [THREE.Texture, THREE.Texture];
   private deMarcha(n: string, l: string) { const k = `${n}|${l}`; let p = this.pasos.get(k); if (!p) { p = { n, l, x: musculo(...this.tejido, true) }; p.x.u.uR.value.set("#E69F00"); this.pasos.set(k, p); this.encender(p, this.fase); } return p.x.m; }
   private encender(p: { n: string; l: string; x: ReturnType<typeof musculo> }, f: number) { const v = p.l === "r" ? trabajo(p.n, f) : trabajo(p.n, f + 0.5) * 0.3, u = p.x.u; /* la izquierda va más apagada: el texto habla de la derecha */ u.uBrillo.value = v; u.uAp.value = 1 - v; u.uC.value = v * 0.6; }
-  private andar(f: number) { this.mover("caminar", f * 100, 0); this.objetos.correr(suelo(f)); for (const p of this.pasos.values()) this.encender(p, f); this.sucio = true; }
+  /** el ciclo que se repite es una marcha */ private anda() { return !!this.ciclo?.[0].startsWith("anda:"); }
+  private andar(f: number) { const id = this.ciclo![0]; this.mover(id, f * 100, 0); this.objetos.correr(suelo(f), f, id); for (const p of this.pasos.values()) this.encender(p, f); this.sucio = true; }
   private despertar() { this.hasta = performance.now() + 1100; }
   private talla() { this.despertar(); const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return; this.r.setSize(w, h); this.cam.aspect = w / h; this.encuadre(); }
   /** Deja libre la parte de abajo que tapa el panel. */
-  tapar(px: number) { this.despertar(); const cambia = Math.abs(px - this.margen) > 20; this.margen = margenPrevio = px; this.encuadre(); if (cambia && this.ultima && this.ciclo?.[0] === "caminar") this.vista(...this.ultima); }
+  tapar(px: number) { this.despertar(); const cambia = Math.abs(px - this.margen) > 20; this.margen = margenPrevio = px; this.encuadre(); if (cambia && this.ultima && this.anda()) this.vista(...this.ultima); }
   /** la última vista pedida, mientras nadie mueva la cámara */ private ultima?: [Vista, number, string];
   /** cuánto del alto queda libre; si la ventana es alta y angosta, como en una tableta vertical, cuenta menos para que el ancho también quepa */
   private cabe(min = 0.4) { const h = this.el.clientHeight || 1, u = Math.max(min, 1 - (this.margen ? this.margen + ARRIBA : 0) / h); return u * Math.min(1, this.el.clientWidth / (u * h) / 0.62 || 1); }
@@ -167,7 +168,7 @@ export class Visor {
         // lo elegido se ve aunque pase por detrás de un músculo
         p.malla.renderOrder = si ? 5 : 2; p.halo!.renderOrder = si ? 6 : 4; (p.halo!.material as THREE.Material).depthTest = !si; (p.malla.material as THREE.Material).depthTest = !(si && sep); continue;
       }
-      if (e.marcha) { const t = DE_MARCHA.includes(p.nombre); p.malla.visible = !piel; p.malla.material = t ? this.deMarcha(p.nombre, p.lado) : this.mat.fantasma; p.malla.castShadow = t; p.malla.renderOrder = t ? 0 : 3; continue; }
+      if (e.marcha) { const sin = p.lado === "r" && e.marcha.falla.includes(p.nombre), t = sin || DE_MARCHA.includes(p.nombre); p.malla.visible = !piel; p.malla.material = sin ? this.mat.perdido.m : t ? this.deMarcha(p.nombre, p.lado) : this.mat.fantasma; p.malla.castShadow = t; p.malla.renderOrder = t ? 0 : 3; continue; }
       const roto = !!les && p.tipo === "m" && les.perdidos.includes(p.nombre) && lado(p.lado), si = roto || ((p.tipo === "m" || p.tipo === "c") && e.musculos.includes(p.nombre) && lado(p.lado));
       p.malla.visible = !piel && (si || e.capa !== "Huesos") && !ocultos.has(p) && (si || !p.capa || p.capa > (e.pelado ?? 0)); p.malla.material = roto ? this.mat.perdido.m : si ? (e.capa === "Nervios" ? this.mat.activoF : this.mat.activo.m) : (hay && !sep) || e.capa === "Nervios" ? this.mat.fantasma : this.mat.normal.m; p.malla.castShadow = roto || p.malla.material === this.mat.activo.m || p.malla.material === this.mat.normal.m;
       p.malla.renderOrder = p.malla.material === this.mat.fantasma || p.malla.material === this.mat.activoF ? 3 : 0;
@@ -212,7 +213,9 @@ export class Visor {
   /** Contracción repetida sin mover la articulación. */
   latir(v: boolean) { this.late = v; if (!v && this.mat) this.mat.activo.u.uC.value = 0; }
   /** Repite un ejercicio en el cuerpo: ida, pausa breve y vuelta lenta. */
-  repetir(a?: [string, number, number]) { this.ciclo = a; this.objetos.poner(a ? a[0] === "caminar" ? a[0] : /^(?:ej|mal):(.+)/.exec(a[0])?.[1] : undefined); this.flechas.poner(a?.[0].startsWith("mal:") ? a[0].slice(4) : ""); const q = calma(); this.parado = q; this.fase = q ? 0.4 : 0; this.faseVista = -1; if (!a) this.mover("", 0, 0); }
+  /** cambia lo que se repite sin perder el momento del paso ni la pausa */
+  cambiar(a: [string, number, number]) { const f = this.fase, p = this.parado; this.repetir(a); this.fase = f; this.parado = p; }
+  repetir(a?: [string, number, number]) { this.ciclo = a; this.objetos.poner(a ? a[0].startsWith("anda:") ? a[0].endsWith(":b") ? "anda:b" : "anda" : /^(?:ej|mal):(.+)/.exec(a[0])?.[1] : undefined); this.flechas.poner(a?.[0].startsWith("mal:") ? a[0].slice(4) : ""); const q = calma(); this.parado = q; this.fase = q ? 0.4 : 0; this.faseVista = -1; if (!a) this.mover("", 0, 0); }
   pausa(v: boolean) { this.quieta = v; this.despertar(); }
   /** Corta el músculo elegido en oblicuo para enseñar sus fascículos. `t` de 0 a 1; null lo cierra. */
   cortar(nombre: string, t: number | null) {
@@ -327,7 +330,7 @@ export class Visor {
   vista(v: Vista, giro = 0, lado = "r") { this.ultima = [v, giro, lado]; const [x, y, d0, z0 = -0.01, e = 0.03] = VISTAS[v], d = d0 / this.cabe(v === "marcha" ? 0.25 : 0.4), s = lado === "l" ? -1 : 1; this.salirDetalle(); this.meta.mira.set(x * s, y, z0); this.meta.pos.set(x * s - Math.sin(giro) * d * s * Math.cos(e), y + d * Math.sin(e), z0 + Math.cos(giro) * d * Math.cos(e)); this.meta.va = true; }
   private tocar(e: PointerEvent) {
     if (this.raizCerca && this.col) { const b = this.el.getBoundingClientRect(), ray = new THREE.Raycaster(), rs = this.col.trozos.filter((t) => t.clase === "r" && COLOR[t.nombre] && t.malla.visible), de = new Map<THREE.Object3D, string>(rs.map((t) => [t.malla, t.nombre])); for (const [dx, dy] of [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]]) { ray.setFromCamera(new THREE.Vector2(((e.clientX + dx - b.left) / b.width) * 2 - 1, -((e.clientY + dy - b.top) / b.height) * 2 + 1), this.cam); const h = ray.intersectObjects(rs.map((t) => t.malla), false)[0], z = h && de.get(h.object); if (z) return this.alTocar({ texto: `Raíz ${z}`, zona: z }); } return; }
-    if (this.ciclo?.[0] === "caminar") return; if (this.meta2()) return this.alTocar({ texto: "Vuelve el movimiento a 0° para tocar estructuras" });
+    if (this.anda()) return; if (this.meta2()) return this.alTocar({ texto: "Vuelve el movimiento a 0° para tocar estructuras" });
     const b = this.r.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
     const tirar = (dx: number, dy: number, ps: Pieza[]) => { ray.setFromCamera(new THREE.Vector2(((e.clientX + dx - b.left) / b.width) * 2 - 1, -((e.clientY + dy - b.top) / b.height) * 2 + 1), this.cam); return ray.intersectObjects(ps.map((p) => p.malla), false)[0]; };
     const dePieza = (h?: THREE.Intersection) => this.piezas.find((p) => p.malla === h?.object), hay = this.estado.musculos.length > 0 || !!this.estado.zona;

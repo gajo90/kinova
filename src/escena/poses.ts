@@ -13,7 +13,7 @@ function bocaArriba(alza: number): Pose {
 /** Lleva el punto de la espalda a la altura `y0` del cuerpo hasta el suelo, en `z`. */
 const tumbar = (a: number, y0: number, z: number): [number, number, number, number] => [a, 0, 0.32 - (cos(a) * y0 + sen(a) * 0.08), z - (sen(a) * y0 - cos(a) * 0.08)];
 export const POSES: Record<string, (g: number) => Pose> = {
-  caminar: (g) => caminar(g / 100), codo: (g) => ({ codo: g }), abduccion: (g) => ({ abd: g }), flexion: (g) => ({ flex: g }), muneca: (g) => ({ muneca: g }), rodilla: (g) => ({ rodilla: g }), tobillo: (g) => ({ tobillo: g }), dorsi: (g) => ({ tobillo: -g }),
+  "anda:sano": (g) => caminar(g / 100), "anda:caido": (g) => caminar(g / 100, true), "anda:sano:b": (g) => caminar(g / 100, false, true), "anda:caido:b": (g) => caminar(g / 100, true, true), codo: (g) => ({ codo: g }), abduccion: (g) => ({ abd: g }), flexion: (g) => ({ flex: g }), muneca: (g) => ({ muneca: g }), rodilla: (g) => ({ rodilla: g }), tobillo: (g) => ({ tobillo: g }), dorsi: (g) => ({ tobillo: -g }),
   rotacion: (g) => ({ codo: 90, rot: g }), encoger: (g) => ({ sube: (g / 100) * 0.032 }), retraer: (g) => ({ atras: (g / 100) * 0.026 }),
   cadera: (g) => ({ cadera: g, rodilla: g, uno: true }), separar: (g) => ({ separa: g, uno: true }), extender: (g) => ({ cadera: -g, uno: true }), rodillaPie: (g) => ({ rodilla: g, uno: true }),
   sentado: (g) => ({ cadera: 85, rodilla: 85 - g, uno: true }), cuello: (g) => ({ gira: g }), inclinar: (g) => ({ inclina: g }), tronco: (g) => ({ tronco: g }),

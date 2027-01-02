@@ -11,9 +11,19 @@ export const FASES: Fase[] = [
   { id: "final", nombre: "Apoyo final", de: 31, a: 50, en: 42, apoyo: true, que: "El talón se levanta y el cuerpo queda delante del pie.", trabajan: [["Sóleo", "Sostiene el tobillo"], ["Gastrocnemio", "Sostiene el tobillo"], [GLUTEO, "Mantiene y eleva la pelvis"], ["Psoas ilíaco", "Frena la cadera que va hacia atrás"]] },
   { id: "pre", nombre: "Empuje", de: 50, a: 62, en: 57, apoyo: true, que: "El otro pie ya tocó el suelo. Esta pierna empuja y se prepara para salir.", trabajan: [["Gastrocnemio", "Empuja el cuerpo hacia delante"], ["Sóleo", "Empuja el cuerpo hacia delante"], ["Psoas ilíaco", "Empieza a adelantar la pierna"], ["Cuádriceps", "Solo el recto femoral: limita la flexión de la rodilla"], ["Longísimo torácico", "Activo de este lado; su papel se discute"], ["Iliocostal lumbar", "Activo de este lado; su papel se discute"]] },
   { id: "sale", nombre: "Sale el pie", de: 62, a: 75, en: 68, apoyo: false, que: "El pie deja el suelo y la rodilla se dobla para pasar.", trabajan: [["Psoas ilíaco", "Adelanta el muslo"], ["Tibial anterior", "Levanta la punta del pie"], ["Cuádriceps", "Solo el recto femoral: sigue desde el empuje"]] },
-  { id: "pasa", nombre: "Pasa el pie", de: 75, a: 87, en: 80, apoyo: false, que: "La pierna cruza por delante de la otra casi por impulso.", trabajan: [["Tibial anterior", "Mantiene la punta arriba para no tropezar"]] },
+  { id: "pasa", nombre: "Pasa el pie", de: 75, a: 87, en: 77, apoyo: false, que: "La pierna cruza por delante de la otra casi por impulso.", trabajan: [["Tibial anterior", "Mantiene la punta arriba para no tropezar"]] },
   { id: "llega", nombre: "Se prepara", de: 87, a: 100, en: 95, apoyo: false, que: "La rodilla se estira y el talón busca el suelo.", trabajan: [[SEMI, "Frenan la pierna"], ["Bíceps femoral", "Frena la pierna"], ["Tibial anterior", "Coloca el pie para el talón"], ["Cuádriceps", "Se adelanta al contacto"], [GLUTEO, "Se adelanta al contacto"]] },
 ];
+/** Pie caído: lo que cambia en cada fase y los músculos sin señal. Ver FUENTE_CAIDO. */
+export const FUENTE_CAIDO: Fuente = { nombre: "StatPearls: pie caído", url: "https://www.ncbi.nlm.nih.gov/books/NBK554393/" };
+export const FUENTE_CAIDO2: Fuente = { nombre: "Wiszomirska y col., 2017", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5405572/" };
+export const FUENTE_BASTON: Fuente = { nombre: "AAFP, cómo usar bastones y andadores", url: "https://www.aafp.org/pubs/afp/issues/2021/0615/p737-s1.html" };
+export const SIN_SENAL = ["Tibial anterior", "Extensor largo del dedo gordo", "Extensor largo de los dedos del pie", "Peroneos largo y corto"];
+export const CAIDO: Record<string, string> = {
+  carga: "Nada frena el pie: golpea el suelo en vez de bajar suave.", medio: "Se parece al paso sano: la pantorrilla conserva su nervio.", final: "Se parece al paso sano: la pantorrilla todavía sostiene el tobillo.", pre: "Todavía empuja: el nervio tibial está sano.",
+  sale: "La punta del pie queda colgando.", pasa: "Cadera y rodilla suben de más para que la punta no tropiece.", llega: "El pie llega caído y no entra con el talón.",
+};
+export const BASTON_TEXTO = "El bastón va en la mano contraria y avanza junto con la pierna débil.";
 export const faseDe = (f: number) => FASES.find((x) => f * 100 < x.a) ?? FASES[FASES.length - 1];
 /** [desde, hasta, cuánto] en % del ciclo. La tabla dice si trabajan, no cuánto: 1 es «trabaja» y 0,45 «solo una parte». */
 const TRABAJO: Record<string, [number, number, number][]> = {
